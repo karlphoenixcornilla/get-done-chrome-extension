@@ -1,17 +1,22 @@
-const PASS_MS = 5 * 60 * 1000;
+const DEFAULT_VISIT_MINUTES = 5;
+const MAX_VISIT_MINUTES = 1440;
 
 function initialState() {
     return {
         sites: [], sessionInitialized: true, sessionActive: false,
         sessionStartedAt: null, sessionTickStartedAt: null,
         mode: "idle", sessionElapsed: 0, focusElapsed: 0, focusStartedAt: null,
-        breakElapsed: 0, breakStartedAt: null, allowedUntil: {}
+        breakElapsed: 0, breakStartedAt: null, allowedUntil: {},
+        visitMinutes: DEFAULT_VISIT_MINUTES
     };
 }
 
 async function getState() {
     const { state } = await chrome.storage.local.get("state");
     if (!state) return initialState();
+    if (!Object.hasOwn(state, "visitMinutes")) {
+        state.visitMinutes = DEFAULT_VISIT_MINUTES;
+    }
     if (!Object.hasOwn(state, "sessionActive")) {
         state.sessionActive = false;
         state.sessionStartedAt = null;
@@ -240,10 +245,15 @@ async function handle(message) {
         case "allow": {
             const intention = String(message.intention || "").trim();
             if (!intention) throw new Error("State your intention first.");
+            const minutes = Number(message.minutes ?? state.visitMinutes);
+            if (!Number.isInteger(minutes) || minutes < 1 || minutes > MAX_VISIT_MINUTES) {
+                throw new Error("Choose a visit time from 1 to 1440 minutes.");
+            }
             if (!state.sessionActive || !state.sites.includes(message.site) || state.mode !== "focus") {
                 throw new Error("This site is no longer blocked.");
             }
-            state.allowedUntil[message.site] = now + PASS_MS;
+            state.visitMinutes = minutes;
+            state.allowedUntil[message.site] = now + minutes * 60 * 1000;
             break;
         }
         default: throw new Error("Unknown action.");

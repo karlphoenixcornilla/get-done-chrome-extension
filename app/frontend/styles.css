@@ -80,6 +80,10 @@ h1 { margin: 9px 0 11px; font-size: 31px; letter-spacing: -.045em; }
 .intro strong { color: var(--ink); }
 .interruption label { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 700; }
 .interruption textarea { display: block; width: 100%; padding: 13px; border: 1px solid var(--ink); border-radius: 11px; resize: vertical; background: var(--paper); color: var(--ink); font-size: 14px; }
+.visit-duration { margin-top: 16px; }
+.duration-input { display: flex; align-items: center; gap: 8px; }
+.duration-input input { width: 90px; padding: 10px 12px; border: 1px solid var(--ink); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: 14px; }
+.duration-input span { color: var(--muted); font-size: 13px; }
 .interruption .primary { display: flex; justify-content: space-between; width: 100%; margin-top: 12px; padding: 14px 16px; font-size: 13px; }
 .divider { position: relative; margin: 23px 0; border-top: 1px solid var(--line); text-align: center; }
 .divider span { position: relative; top: -10px; padding: 0 12px; background: var(--paper); color: var(--muted); font-size: 12px; }
