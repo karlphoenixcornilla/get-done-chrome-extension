@@ -23,6 +23,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .settings-button:hover { background: var(--shade); }
 .session-summary { display: flex; align-items: center; gap: 8px; margin-top: 23px; }
 .session-summary.no-session { justify-content: center; }
+.session-summary.no-session .session-controls { width: 75vw; max-width: 100%; }
+.session-summary.no-session .session-action { width: 100%; }
 .session-summary > .eyebrow { flex: none; font-size: 10px; letter-spacing: .08em; }
 .session-started { flex: 1; min-width: 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .session-controls { display: flex; flex: none; align-items: center; gap: 6px; }
