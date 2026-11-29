@@ -4,6 +4,7 @@ const form = document.getElementById("intention-form");
 const intention = document.getElementById("intention");
 const visitMinutes = document.getElementById("visit-minutes");
 const visitLabel = document.getElementById("visit-label");
+const maxVisitMinutes = Number(visitMinutes.max);
 const breakButton = document.getElementById("break-button");
 const error = document.getElementById("error");
 
@@ -18,8 +19,11 @@ const name = knownName || (domainName
 document.title = `${name} · Pause for a moment · Get Done`;
 
 function updateVisitLabel() {
+    if (Number(visitMinutes.value) > maxVisitMinutes) {
+        visitMinutes.value = String(maxVisitMinutes);
+    }
     const minutes = Number(visitMinutes.value);
-    visitLabel.textContent = Number.isInteger(minutes) && minutes >= 1 && minutes <= 1440
+    visitLabel.textContent = Number.isInteger(minutes) && minutes >= 1 && minutes <= maxVisitMinutes
         ? `Visit for ${minutes} minute${minutes === 1 ? "" : "s"}` : "Visit website";
 }
 

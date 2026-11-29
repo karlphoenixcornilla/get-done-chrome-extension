@@ -245,8 +245,9 @@ async function handle(message) {
         case "allow": {
             const intention = String(message.intention || "").trim();
             if (!intention) throw new Error("State your intention first.");
-            const minutes = Number(message.minutes ?? state.visitMinutes);
-            if (!Number.isInteger(minutes) || minutes < 1 || minutes > MAX_VISIT_MINUTES) {
+            const requestedMinutes = Number(message.minutes ?? state.visitMinutes);
+            const minutes = Math.min(requestedMinutes, MAX_VISIT_MINUTES);
+            if (!Number.isInteger(minutes) || minutes < 1) {
                 throw new Error("Choose a visit time from 1 to 1440 minutes.");
             }
             if (!state.sessionActive || !state.sites.includes(message.site) || state.mode !== "focus") {
