@@ -1,5 +1,5 @@
 const time = document.getElementById("time");
-const sessionTotal = document.getElementById("session-total");
+const sessionStarted = document.getElementById("session-started");
 const sessionLabel = document.getElementById("session-label");
 const sessionAction = document.getElementById("session-action");
 const sessionPause = document.getElementById("session-pause");
@@ -31,9 +31,13 @@ function tick() {
     const now = Date.now();
     const focus = state.focusElapsed + (state.mode === "focus" && state.focusStartedAt !== null ? now - state.focusStartedAt : 0);
     const breakDuration = state.breakElapsed + (state.mode === "break" && state.breakStartedAt !== null ? now - state.breakStartedAt : 0);
-    const sessionDuration = state.sessionTickStartedAt === null ? 0 : now - state.sessionTickStartedAt;
-    sessionTotal.textContent = format(state.sessionElapsed + sessionDuration);
     time.textContent = format(state.mode === "break" ? breakDuration : focus);
+}
+
+function formatStartedAt(timestamp) {
+    return new Intl.DateTimeFormat(undefined, {
+        month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+    }).format(new Date(timestamp));
 }
 
 function render() {
@@ -43,7 +47,8 @@ function render() {
     const isBreak = state.mode === "break";
     const isSessionPaused = state.sessionActive && state.sessionTickStartedAt === null;
     timerCard.hidden = !state.sessionActive;
-    sessionLabel.textContent = !state.sessionActive && state.sessionStartedAt ? "LAST SESSION TIME" : "SESSION TIMER";
+    sessionLabel.textContent = !state.sessionActive && state.sessionStartedAt ? "LAST SESSION STARTED" : "SESSION STARTED";
+    sessionStarted.textContent = state.sessionStartedAt ? formatStartedAt(state.sessionStartedAt) : "Not started";
     sessionAction.textContent = state.sessionActive ? "End session" : "Start session";
     sessionAction.classList.toggle("end-session", state.sessionActive);
     sessionPause.hidden = !state.sessionActive;
