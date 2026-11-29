@@ -24,16 +24,8 @@
                 </button>
             </div>
         </section>
-        <section class="sites-section">
-            <div class="section-heading"><h2>Blocked websites</h2><span>during focus</span></div>
-            <form id="site-form" class="site-form">
-                <input id="site-input" type="text" inputmode="url" placeholder="e.g. youtube.com" aria-label="Website to block" autocomplete="off" required>
-                <button type="submit" aria-label="Add website">Add</button>
-            </form>
-            <p class="error" id="error" role="alert"></p>
-            <ul id="site-list" class="site-list"></ul>
-            <p class="empty" id="empty-sites">Add websites you want to pause before opening.</p>
-        </section>
+        <button class="manage-sites-button" id="manage-sites" type="button">Manage blocked websites <span aria-hidden="true">↗</span></button>
+        <p class="error" id="error" role="alert"></p>
     </main>
     <script src="popup.js"></script>
 </body>

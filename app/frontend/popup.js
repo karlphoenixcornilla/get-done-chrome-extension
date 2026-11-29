@@ -4,10 +4,7 @@ const timerHint = document.getElementById("timer-hint");
 const mainAction = document.getElementById("main-action");
 const breakAction = document.getElementById("break-action");
 const resetAction = document.getElementById("reset-action");
-const siteForm = document.getElementById("site-form");
-const siteInput = document.getElementById("site-input");
-const siteList = document.getElementById("site-list");
-const emptySites = document.getElementById("empty-sites");
+const manageSites = document.getElementById("manage-sites");
 const error = document.getElementById("error");
 let state;
 
@@ -46,21 +43,6 @@ function render() {
     breakAction.hidden = !isFocus;
     resetAction.hidden = !isFocus && !isBreak && state.focusElapsed === 0;
     document.body.classList.toggle("on-break", isBreak);
-
-    siteList.replaceChildren();
-    emptySites.hidden = state.sites.length > 0;
-    for (const site of state.sites) {
-        const item = document.createElement("li");
-        const label = document.createElement("span");
-        label.textContent = site;
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.textContent = "Remove";
-        remove.setAttribute("aria-label", `Remove ${site}`);
-        remove.addEventListener("click", () => act("removeSite", { site }));
-        item.append(label, remove);
-        siteList.append(item);
-    }
 }
 
 async function act(type, extra) {
@@ -74,10 +56,8 @@ mainAction.addEventListener("click", () => {
 });
 breakAction.addEventListener("click", () => act("break"));
 resetAction.addEventListener("click", () => act("reset"));
-siteForm.addEventListener("submit", async event => {
-    event.preventDefault();
-    await act("addSite", { site: siteInput.value });
-    if (!error.textContent) siteInput.value = "";
+manageSites.addEventListener("click", () => {
+    chrome.tabs.create({ url: chrome.runtime.getURL("app/frontend/sites.html") });
 });
 
 act("get");

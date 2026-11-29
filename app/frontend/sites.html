@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Blocked websites · Get Done</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="sites-page">
+    <main class="sites-card">
+        <div class="brand"><span class="mark">●</span> GET DONE</div>
+        <p class="eyebrow">STAY INTENTIONAL</p>
+        <h1>Blocked websites</h1>
+        <p class="intro">These websites pause while you're focusing.</p>
+        <form id="site-form" class="site-form">
+            <input id="site-input" type="text" inputmode="url" placeholder="e.g. youtube.com" aria-label="Website to block" autocomplete="off" required>
+            <button type="submit" aria-label="Add website">Add</button>
+        </form>
+        <p class="error" id="error" role="alert"></p>
+        <ul id="site-list" class="site-list"></ul>
+        <p class="empty" id="empty-sites">Add websites you want to pause before opening.</p>
+    </main>
+    <script src="sites.js"></script>
+</body>
+</html>
