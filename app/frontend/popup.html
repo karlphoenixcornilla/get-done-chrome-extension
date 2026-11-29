@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Get Done</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="popup">
+    <main>
+        <header class="topbar"><span class="mark">●</span><span>GET DONE</span><span class="topbar-note">stay intentional</span></header>
+        <section class="timer-card">
+            <p class="eyebrow" id="mode-label">READY WHEN YOU ARE</p>
+            <div class="time" id="time">00:00:00</div>
+            <p class="timer-hint" id="timer-hint">Start a focus session when you're ready.</p>
+            <div class="actions">
+                <button class="primary" id="main-action">Start focusing</button>
+                <button class="secondary" id="break-action" hidden>Take a break</button>
+                <button class="text-button" id="reset-action" hidden>Reset</button>
+            </div>
+        </section>
+        <section class="sites-section">
+            <div class="section-heading"><h2>Blocked websites</h2><span>during focus</span></div>
+            <form id="site-form" class="site-form">
+                <input id="site-input" type="text" inputmode="url" placeholder="e.g. youtube.com" aria-label="Website to block" autocomplete="off" required>
+                <button type="submit" aria-label="Add website">Add</button>
+            </form>
+            <p class="error" id="error" role="alert"></p>
+            <ul id="site-list" class="site-list"></ul>
+            <p class="empty" id="empty-sites">Add websites you want to pause before opening.</p>
+        </section>
+    </main>
+    <script src="popup.js"></script>
+</body>
+</html>

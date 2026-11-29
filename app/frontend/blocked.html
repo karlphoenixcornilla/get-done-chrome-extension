@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pause for a moment · Get Done</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="blocked-page">
+    <main class="interruption">
+        <div class="brand"><span class="mark">●</span> GET DONE</div>
+        <div class="pause-icon">✳</div>
+        <p class="eyebrow">A MOMENT OF INTENTION</p>
+        <h1>What brings you here?</h1>
+        <p class="intro">You opened <strong id="site-name"></strong> while focusing. Say what you came to do, and you can visit for five minutes.</p>
+        <form id="intention-form">
+            <label for="intention">My intention</label>
+            <textarea id="intention" rows="3" maxlength="240" placeholder="I need to..." required></textarea>
+            <button class="primary" type="submit">Visit for 5 minutes <span aria-hidden="true">↗</span></button>
+        </form>
+        <div class="divider"><span>or</span></div>
+        <button class="break-choice" id="break-button"><span>Take a break</span><span aria-hidden="true">→</span></button>
+        <p class="footnote">Your break counts up until you choose to focus again.</p>
+        <p class="error" id="error" role="alert"></p>
+    </main>
+    <script src="blocked.js"></script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+    "manifest_version": 3,
+    "name": "Get Done",
+    "version": "1.0.0",
+    "description": "A focus stopwatch with intentional website breaks",
+    "permissions": [
+        "storage",
+        "alarms",
+        "declarativeNetRequest"
+    ],
+    "host_permissions": [
+        "<all_urls>"
+    ],
+    "background": {
+        "service_worker": "app/backend/app.js"
+    },
+    "action": {
+        "default_popup": "app/frontend/popup.html"
+    },
+    "web_accessible_resources": [
+        {
+            "resources": [
+                "app/frontend/blocked.html",
+                "app/frontend/blocked.js",
+                "app/frontend/styles.css"
+            ],
+            "matches": [
+                "<all_urls>"
+            ]
+        }
+    ]
+}
