@@ -21,10 +21,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .actions .primary, .actions .secondary { min-height: 38px; padding: 0 15px; font-size: 12px; }
 .secondary { border: 1px solid var(--ink); border-radius: 11px; background: var(--paper); color: var(--ink); font-weight: 700; }
 .secondary:hover { background: var(--shade); }
-.text-button { width: 100%; border: 0; background: none; color: var(--muted); font-size: 11px; }
-.text-button:hover { color: var(--ink); text-decoration: underline; }
+.reset-button { display: inline-grid; width: 38px; height: 38px; place-items: center; border: 1px solid var(--line); border-radius: 11px; background: var(--paper); color: var(--muted); }
+.reset-button:hover { border-color: var(--ink); color: var(--ink); }
+.on-break .timer-card .reset-button { border-color: rgba(255, 255, 255, .5); background: transparent; color: rgba(255, 255, 255, .75); }
+.on-break .timer-card .reset-button:hover { border-color: var(--paper); color: var(--paper); }
 .on-break .timer-card { background: var(--ink); color: var(--paper); }
-.on-break .timer-card .eyebrow, .on-break .timer-card .timer-hint, .on-break .timer-card .text-button { color: rgba(255, 255, 255, .75); }
+.on-break .timer-card .eyebrow, .on-break .timer-card .timer-hint { color: rgba(255, 255, 255, .75); }
 .on-break .timer-card .primary { border-color: var(--paper); background: var(--paper); color: var(--ink); }
 .on-break .timer-card .primary:hover { background: var(--ink); color: var(--paper); }
 .on-break .timer-card button:focus-visible { outline-color: var(--paper); }
