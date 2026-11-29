@@ -12,6 +12,8 @@ const mainAction = document.getElementById("main-action");
 const breakAction = document.getElementById("break-action");
 const resetAction = document.getElementById("reset-action");
 const manageSites = document.getElementById("manage-sites");
+const floatingSnap = document.getElementById("floating-snap");
+const floatingRestore = document.getElementById("floating-restore");
 const error = document.getElementById("error");
 let state;
 
@@ -61,7 +63,7 @@ function render() {
     sessionPause.textContent = state.sessionTickStartedAt === null ? "Resume session" : "Pause session";
     manageSites.hidden = isSessionPaused;
     modeLabel.textContent = isBreak ? "ON A BREAK" : isFocus ? "FOCUSING" : "READY WHEN YOU ARE";
-    timerHint.textContent = isBreak ? "Your focus timer restarts when you return."
+    timerHint.textContent = isBreak ? "Your focus timer resumes when you return."
         : isFocus ? "Your focus time keeps running when this closes."
         : "Start focusing when you're ready.";
     mainAction.textContent = isBreak ? "Back to focus" : isFocus ? "Pause focus" : "Start focusing";
@@ -73,6 +75,8 @@ function render() {
     resetAction.disabled = isSessionPaused;
     document.body.classList.toggle("on-break", isBreak);
     document.body.classList.toggle("session-paused", isSessionPaused);
+    floatingSnap.checked = state.floatingSnap !== false;
+    floatingRestore.hidden = !state.floatingClosed;
 }
 
 async function act(type, extra) {
@@ -110,6 +114,10 @@ sessionPause.addEventListener("click", () => {
 manageSites.addEventListener("click", () => {
     chrome.tabs.create({ url: chrome.runtime.getURL("app/frontend/sites.html") });
 });
+floatingSnap.addEventListener("change", () => {
+    act("floating", { action: "snap", enabled: floatingSnap.checked });
+});
+floatingRestore.addEventListener("click", () => act("floating", { action: "restore" }));
 
 act("get");
 setInterval(tick, 250);

@@ -8,8 +8,13 @@
         "48": "images/logo-48.png",
         "128": "images/logo-128.png"
     },
-    "permissions": ["storage", "alarms", "declarativeNetRequest"],
+    "permissions": ["storage", "alarms", "declarativeNetRequest", "scripting"],
     "host_permissions": ["<all_urls>"],
+    "content_scripts": [{
+        "matches": ["http://*/*", "https://*/*"],
+        "js": ["app/frontend/floating.js"],
+        "run_at": "document_idle"
+    }],
     "background": {
         "service_worker": "app/backend/app.js"
     },

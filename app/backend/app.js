@@ -6,8 +6,10 @@ function initialState() {
         sites: [], sessionInitialized: true, sessionActive: false,
         sessionStartedAt: null, sessionTickStartedAt: null,
         mode: "idle", sessionElapsed: 0, focusElapsed: 0, focusStartedAt: null,
-        breakElapsed: 0, breakStartedAt: null, allowedUntil: {},
-        visitMinutes: DEFAULT_VISIT_MINUTES
+        breakElapsed: 0, breakStartedAt: null, allowedUntil: {}, allowedReasons: {},
+        visitMinutes: DEFAULT_VISIT_MINUTES,
+        floatingClosed: false, floatingCollapsed: false, floatingSnap: true,
+        floatingWall: "right", floatingPosition: null
     };
 }
 
@@ -29,6 +31,15 @@ async function getState() {
     if (!Object.hasOwn(state, "sessionTickStartedAt")) {
         state.sessionTickStartedAt = null;
     }
+    if (!Object.hasOwn(state, "floatingClosed")) state.floatingClosed = false;
+    if (!Object.hasOwn(state, "floatingCollapsed")) state.floatingCollapsed = false;
+    if (!Object.hasOwn(state, "floatingSnap")) state.floatingSnap = true;
+    if (!Object.hasOwn(state, "floatingWall")) {
+        state.floatingWall = state.floatingCorner?.endsWith("left") ? "left" : "right";
+    }
+    delete state.floatingCorner;
+    if (!Object.hasOwn(state, "floatingPosition")) state.floatingPosition = null;
+    if (!Object.hasOwn(state, "allowedReasons")) state.allowedReasons = {};
     if (!state.sessionInitialized) {
         if (state.sessionActive && state.sessionTickStartedAt !== null) {
             state.sessionElapsed += Date.now() - state.sessionTickStartedAt;
@@ -40,6 +51,7 @@ async function getState() {
         state.focusStartedAt = null;
         state.breakStartedAt = null;
         state.allowedUntil = {};
+        state.allowedReasons = {};
     }
     if (state.sessionActive && state.sessionTickStartedAt === null) {
         if (state.mode === "focus" && state.focusStartedAt !== null) {
@@ -81,11 +93,20 @@ async function checkTab(tabId) {
     try {
         const tab = await chrome.tabs.get(tabId);
         if (!tab.url) return;
-        const site = blockedSiteForUrl(tab.url, await getState());
-        if (!site) return;
-        await chrome.tabs.update(tabId, {
-            url: chrome.runtime.getURL("app/frontend/blocked.html") + `?site=${encodeURIComponent(site)}`
-        });
+        const state = await getState();
+        const site = blockedSiteForUrl(tab.url, state);
+        if (site) {
+            await chrome.tabs.update(tabId, {
+                url: chrome.runtime.getURL("app/frontend/blocked.html") + `?site=${encodeURIComponent(site)}`
+            });
+            return;
+        }
+        if (state.sessionActive && (state.mode === "focus" || state.mode === "break") &&
+            /^https?:\/\//.test(tab.url)) {
+            await chrome.scripting.executeScript({
+                target: { tabId }, files: ["app/frontend/floating.js"]
+            });
+        }
     } catch { /* The tab may have closed or changed before the check finished. */ }
 }
 
@@ -99,7 +120,10 @@ async function checkOpenTabs(query = {}) {
 async function refresh(state) {
     const now = Date.now();
     for (const [site, until] of Object.entries(state.allowedUntil)) {
-        if (until <= now) delete state.allowedUntil[site];
+        if (until <= now) {
+            delete state.allowedUntil[site];
+            delete state.allowedReasons[site];
+        }
     }
     await chrome.storage.local.set({ state });
     const existing = await chrome.declarativeNetRequest.getDynamicRules();
@@ -141,6 +165,7 @@ async function handle(message) {
                 state.breakElapsed = 0;
                 state.breakStartedAt = null;
                 state.allowedUntil = {};
+                state.allowedReasons = {};
             }
             break;
         case "pauseSession":
@@ -177,6 +202,7 @@ async function handle(message) {
                 state.focusStartedAt = null;
                 state.breakStartedAt = null;
                 state.allowedUntil = {};
+                state.allowedReasons = {};
             }
             break;
         case "start":
@@ -216,18 +242,16 @@ async function handle(message) {
             }
             if (state.mode === "break") break;
             if (state.mode === "focus") {
+                if (state.focusStartedAt !== null) state.focusElapsed += now - state.focusStartedAt;
                 state.focusStartedAt = null;
             }
-            state.focusElapsed = 0;
-            state.breakElapsed = 0;
             state.mode = "break";
             state.breakStartedAt = now;
             break;
         case "endBreak":
             if (state.mode === "break") {
                 if (state.sessionTickStartedAt === null) throw new Error("Resume the session first.");
-                state.breakElapsed = 0;
-                state.focusElapsed = 0;
+                if (state.breakStartedAt !== null) state.breakElapsed += now - state.breakStartedAt;
                 state.mode = "focus";
                 state.focusStartedAt = now;
                 state.breakStartedAt = null;
@@ -241,6 +265,7 @@ async function handle(message) {
         case "removeSite":
             state.sites = state.sites.filter(site => site !== message.site);
             delete state.allowedUntil[message.site];
+            delete state.allowedReasons[message.site];
             break;
         case "allow": {
             const intention = String(message.intention || "").trim();
@@ -255,7 +280,28 @@ async function handle(message) {
             }
             state.visitMinutes = minutes;
             state.allowedUntil[message.site] = now + minutes * 60 * 1000;
+            state.allowedReasons[message.site] = intention;
             break;
+        }
+        case "floating": {
+            switch (message.action) {
+                case "collapse": state.floatingCollapsed = true; break;
+                case "expand": state.floatingCollapsed = false; break;
+                case "close": state.floatingClosed = true; break;
+                case "restore": state.floatingClosed = false; break;
+                case "snap": state.floatingSnap = Boolean(message.enabled); break;
+                case "move":
+                    if (!Number.isFinite(message.x) || !Number.isFinite(message.y) ||
+                        !["top", "right", "bottom", "left"].includes(message.wall)) {
+                        throw new Error("Invalid timer position.");
+                    }
+                    state.floatingPosition = { x: Math.max(0, message.x), y: Math.max(0, message.y) };
+                    state.floatingWall = message.wall;
+                    break;
+                default: throw new Error("Unknown floating timer action.");
+            }
+            await chrome.storage.local.set({ state });
+            return state;
         }
         default: throw new Error("Unknown action.");
     }
