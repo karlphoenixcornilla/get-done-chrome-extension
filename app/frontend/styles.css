@@ -22,7 +22,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .settings-button svg { display: block; }
 .settings-button:hover { background: var(--shade); }
 .session-summary { display: flex; align-items: center; gap: 8px; margin-top: 23px; }
-.session-summary.no-session { justify-content: center; }
+.session-summary.no-session { flex-direction: column; justify-content: center; gap: 14px; }
+.session-prompt { margin: 0; font-size: 16px; font-weight: 700; text-align: center; }
 .session-summary.no-session .session-controls { width: 75vw; max-width: 100%; }
 .session-summary.no-session .session-action { width: 100%; min-height: 44px; font-size: 12px; }
 .session-summary > .eyebrow { flex: none; font-size: 10px; letter-spacing: .08em; }

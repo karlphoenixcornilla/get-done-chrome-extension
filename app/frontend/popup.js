@@ -2,6 +2,7 @@ const time = document.getElementById("time");
 const sessionStarted = document.getElementById("session-started");
 const sessionLabel = document.getElementById("session-label");
 const sessionSummary = document.getElementById("session-summary");
+const sessionPrompt = document.getElementById("session-prompt");
 const sessionAction = document.getElementById("session-action");
 const sessionPause = document.getElementById("session-pause");
 const timerCard = document.getElementById("timer-card");
@@ -49,6 +50,7 @@ function render() {
     const isSessionPaused = state.sessionActive && state.sessionTickStartedAt === null;
     timerCard.hidden = !state.sessionActive;
     sessionSummary.classList.toggle("no-session", !state.sessionActive);
+    sessionPrompt.hidden = state.sessionActive;
     sessionLabel.hidden = !state.sessionActive;
     sessionStarted.hidden = !state.sessionActive;
     sessionStarted.textContent = state.sessionActive && state.sessionStartedAt
