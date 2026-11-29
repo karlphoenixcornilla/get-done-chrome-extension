@@ -8,6 +8,14 @@ const breakButton = document.getElementById("break-button");
 const error = document.getElementById("error");
 
 siteName.textContent = site || "this site";
+const knownNames = { "youtube.com": "YouTube", "tiktok.com": "TikTok", "github.com": "GitHub", "monkeytype.com": "Monkeytype" };
+const domainName = site?.replace(/^www\./, "") || "";
+const knownName = Object.entries(knownNames)
+    .find(([domain]) => domainName === domain || domainName.endsWith(`.${domain}`))?.[1];
+const name = knownName || (domainName
+    ? domainName.split(".")[0].replace(/^./, letter => letter.toUpperCase())
+    : "Website");
+document.title = `${name} · Pause for a moment · Get Done`;
 
 function updateVisitLabel() {
     const minutes = Number(visitMinutes.value);
