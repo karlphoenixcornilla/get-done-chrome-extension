@@ -22,9 +22,9 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .settings-button svg { display: block; }
 .settings-button:hover { background: var(--shade); }
 .session-summary { display: flex; align-items: center; gap: 8px; margin-top: 23px; }
-.session-summary.no-session { flex-direction: column; justify-content: center; gap: 20px; padding: 24px 12px; border: 1px solid var(--line); border-radius: 18px; corner-shape: squircle; background: var(--shade); }
+.session-summary.no-session { flex-direction: column; justify-content: center; gap: 20px; }
 .session-prompt { display: grid; gap: 5px; margin: 0; text-align: center; }
-.session-prompt span { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+.session-prompt span { color: var(--muted); font-family: Georgia, "Times New Roman", serif; font-size: 20px; font-style: italic; font-weight: 400; letter-spacing: -.03em; }
 .session-prompt strong { font-size: 23px; font-weight: 800; letter-spacing: -.05em; line-height: 1.1; }
 .session-summary.no-session .session-controls { width: 75vw; max-width: 100%; }
 .session-summary.no-session .session-action { width: 100%; min-height: 48px; border-radius: 11px; corner-shape: squircle; background: var(--ink); color: var(--paper); font-size: 12px; }
