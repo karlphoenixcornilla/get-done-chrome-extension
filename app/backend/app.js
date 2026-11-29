@@ -75,7 +75,7 @@ function blockedSiteForUrl(url, state) {
 async function checkTab(tabId) {
     try {
         const tab = await chrome.tabs.get(tabId);
-        if (!tab.active || !tab.url) return;
+        if (!tab.url) return;
         const site = blockedSiteForUrl(tab.url, await getState());
         if (!site) return;
         await chrome.tabs.update(tabId, {
@@ -84,7 +84,7 @@ async function checkTab(tabId) {
     } catch { /* The tab may have closed or changed before the check finished. */ }
 }
 
-async function checkActiveTabs(query = { active: true }) {
+async function checkOpenTabs(query = {}) {
     try {
         const tabs = await chrome.tabs.query(query);
         await Promise.all(tabs.map(tab => checkTab(tab.id)));
@@ -108,14 +108,14 @@ async function refresh(state) {
             action: { type: "redirect", redirect: {
                 url: chrome.runtime.getURL("app/frontend/blocked.html") + `?site=${encodeURIComponent(site)}`
             } },
-            condition: { urlFilter: `||${site}^`, resourceTypes: ["main_frame"] }
+            condition: { requestDomains: [site], resourceTypes: ["main_frame"] }
         }))
     });
     await chrome.alarms.clearAll();
     for (const [site, until] of Object.entries(state.allowedUntil)) {
         chrome.alarms.create(`pass:${site}`, { when: until });
     }
-    await checkActiveTabs();
+    await checkOpenTabs();
     return state;
 }
 
@@ -262,10 +262,10 @@ chrome.runtime.onStartup.addListener(() => { getState().then(refresh); });
 chrome.runtime.onInstalled.addListener(() => { getState().then(refresh); });
 chrome.tabs.onActivated.addListener(({ tabId }) => { checkTab(tabId); });
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-    if (tab.active && changeInfo.url) checkTab(tabId);
+    if (changeInfo.url) checkTab(tabId);
 });
 chrome.windows.onFocusChanged.addListener(windowId => {
     if (windowId !== chrome.windows.WINDOW_ID_NONE) {
-        checkActiveTabs({ active: true, windowId });
+        checkOpenTabs({ active: true, windowId });
     }
 });
