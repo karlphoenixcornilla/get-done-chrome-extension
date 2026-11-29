@@ -36,7 +36,7 @@ function tick() {
 
 function formatStartedAt(timestamp) {
     return new Intl.DateTimeFormat(undefined, {
-        month: "short", day: "numeric", hour: "numeric", minute: "2-digit"
+        hour: "numeric", minute: "2-digit"
     }).format(new Date(timestamp));
 }
 
@@ -47,7 +47,7 @@ function render() {
     const isBreak = state.mode === "break";
     const isSessionPaused = state.sessionActive && state.sessionTickStartedAt === null;
     timerCard.hidden = !state.sessionActive;
-    sessionLabel.textContent = !state.sessionActive && state.sessionStartedAt ? "LAST SESSION STARTED" : "SESSION STARTED";
+    sessionLabel.textContent = !state.sessionActive && state.sessionStartedAt ? "LAST START" : "STARTED";
     sessionStarted.textContent = state.sessionStartedAt ? formatStartedAt(state.sessionStartedAt) : "Not started";
     sessionAction.textContent = state.sessionActive ? "End session" : "Start session";
     sessionAction.classList.toggle("end-session", state.sessionActive);
