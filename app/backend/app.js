@@ -61,6 +61,36 @@ function normalizeSite(input) {
     return url.hostname.replace(/^www\./, "");
 }
 
+function blockedSiteForUrl(url, state) {
+    if (!state.sessionActive || state.sessionTickStartedAt === null || state.mode !== "focus") return null;
+    let parsed;
+    try { parsed = new URL(url); } catch { return null; }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    const hostname = parsed.hostname.toLowerCase();
+    return state.sites.find(site =>
+        (hostname === site || hostname.endsWith(`.${site}`)) &&
+        !(state.allowedUntil[site] > Date.now())) || null;
+}
+
+async function checkTab(tabId) {
+    try {
+        const tab = await chrome.tabs.get(tabId);
+        if (!tab.active || !tab.url) return;
+        const site = blockedSiteForUrl(tab.url, await getState());
+        if (!site) return;
+        await chrome.tabs.update(tabId, {
+            url: chrome.runtime.getURL("app/frontend/blocked.html") + `?site=${encodeURIComponent(site)}`
+        });
+    } catch { /* The tab may have closed or changed before the check finished. */ }
+}
+
+async function checkActiveTabs(query = { active: true }) {
+    try {
+        const tabs = await chrome.tabs.query(query);
+        await Promise.all(tabs.map(tab => checkTab(tab.id)));
+    } catch { /* Tab inspection should not prevent a state change. */ }
+}
+
 async function refresh(state) {
     const now = Date.now();
     for (const [site, until] of Object.entries(state.allowedUntil)) {
@@ -85,6 +115,7 @@ async function refresh(state) {
     for (const [site, until] of Object.entries(state.allowedUntil)) {
         chrome.alarms.create(`pass:${site}`, { when: until });
     }
+    await checkActiveTabs();
     return state;
 }
 
@@ -229,3 +260,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 chrome.alarms.onAlarm.addListener(() => { getState().then(refresh); });
 chrome.runtime.onStartup.addListener(() => { getState().then(refresh); });
 chrome.runtime.onInstalled.addListener(() => { getState().then(refresh); });
+chrome.tabs.onActivated.addListener(({ tabId }) => { checkTab(tabId); });
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    if (tab.active && changeInfo.url) checkTab(tabId);
+});
+chrome.windows.onFocusChanged.addListener(windowId => {
+    if (windowId !== chrome.windows.WINDOW_ID_NONE) {
+        checkActiveTabs({ active: true, windowId });
+    }
+});
