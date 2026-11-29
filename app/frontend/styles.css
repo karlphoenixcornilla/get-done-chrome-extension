@@ -40,7 +40,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .session-paused .session-action { width: 160px; }
 .session-paused .session-summary > .eyebrow, .session-paused .session-started, .session-paused .timer-card, .session-paused .error { filter: blur(10px); pointer-events: none; user-select: none; }
 .timer-card { margin: 18px 6px 6px 0; padding: 27px 22px 22px; border: 1px solid var(--ink); border-radius: 18px; background: var(--paper); text-align: center; box-shadow: 6px 6px 0 var(--ink); }
-.time { margin: 10px 0 4px; font-size: 47px; font-weight: 650; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+.timer-display { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px 0 4px; }
+.time { font-size: 47px; font-weight: 650; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
 .timer-hint { min-height: 18px; margin: 0; color: var(--muted); font-size: 12px; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; }
 .actions .primary, .actions .secondary { min-height: 38px; padding: 0 15px; font-size: 12px; }
