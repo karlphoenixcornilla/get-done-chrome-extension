@@ -1,4 +1,9 @@
 const time = document.getElementById("time");
+const sessionTotal = document.getElementById("session-total");
+const sessionLabel = document.getElementById("session-label");
+const sessionAction = document.getElementById("session-action");
+const sessionPause = document.getElementById("session-pause");
+const timerCard = document.getElementById("timer-card");
 const modeLabel = document.getElementById("mode-label");
 const timerHint = document.getElementById("timer-hint");
 const mainAction = document.getElementById("main-action");
@@ -24,10 +29,11 @@ function format(ms) {
 function tick() {
     if (!state) return;
     const now = Date.now();
-    const elapsed = state.mode === "break"
-        ? state.breakElapsed + now - state.breakStartedAt
-        : state.focusElapsed + (state.mode === "focus" ? now - state.focusStartedAt : 0);
-    time.textContent = format(elapsed);
+    const focus = state.focusElapsed + (state.mode === "focus" && state.focusStartedAt !== null ? now - state.focusStartedAt : 0);
+    const breakDuration = state.breakElapsed + (state.mode === "break" && state.breakStartedAt !== null ? now - state.breakStartedAt : 0);
+    const sessionDuration = state.sessionTickStartedAt === null ? 0 : now - state.sessionTickStartedAt;
+    sessionTotal.textContent = format(state.sessionElapsed + sessionDuration);
+    time.textContent = format(state.mode === "break" ? breakDuration : focus);
 }
 
 function render() {
@@ -35,27 +41,61 @@ function render() {
     tick();
     const isFocus = state.mode === "focus";
     const isBreak = state.mode === "break";
+    const isSessionPaused = state.sessionActive && state.sessionTickStartedAt === null;
+    timerCard.hidden = !state.sessionActive;
+    sessionLabel.textContent = !state.sessionActive && state.sessionStartedAt ? "LAST SESSION TIME" : "SESSION TIMER";
+    sessionAction.textContent = state.sessionActive ? "End session" : "Start session";
+    sessionAction.classList.toggle("end-session", state.sessionActive);
+    sessionPause.hidden = !state.sessionActive;
+    sessionPause.textContent = state.sessionTickStartedAt === null ? "Resume session" : "Pause session";
+    manageSites.hidden = isSessionPaused;
     modeLabel.textContent = isBreak ? "ON A BREAK" : isFocus ? "FOCUSING" : "READY WHEN YOU ARE";
-    timerHint.textContent = isBreak ? "Take the time you need. Your focus time is saved."
+    timerHint.textContent = isBreak ? "Your focus timer restarts when you return."
         : isFocus ? "Your focus time keeps running when this closes."
-        : "Start a focus session when you're ready.";
+        : "Start focusing when you're ready.";
     mainAction.textContent = isBreak ? "Back to focus" : isFocus ? "Pause focus" : "Start focusing";
-    breakAction.hidden = !isFocus;
-    resetAction.hidden = !isFocus && !isBreak && state.focusElapsed === 0;
+    mainAction.hidden = isSessionPaused;
+    breakAction.hidden = !isFocus || isSessionPaused;
+    resetAction.hidden = isSessionPaused || (!isFocus && !isBreak && state.focusElapsed === 0);
+    mainAction.disabled = isSessionPaused;
+    breakAction.disabled = isSessionPaused;
+    resetAction.disabled = isSessionPaused;
     document.body.classList.toggle("on-break", isBreak);
+    document.body.classList.toggle("session-paused", isSessionPaused);
 }
 
 async function act(type, extra) {
     error.textContent = "";
     try { await send(type, extra); }
-    catch (caught) { error.textContent = caught.message; }
+    catch (caught) {
+        error.textContent = caught.message === "Unknown action."
+            ? "The extension needs to be reloaded. Reload Get Done at chrome://extensions, then open it again."
+            : caught.message;
+    }
 }
 
 mainAction.addEventListener("click", () => {
     act(state.mode === "break" ? "endBreak" : state.mode === "focus" ? "pause" : "start");
 });
 breakAction.addEventListener("click", () => act("break"));
-resetAction.addEventListener("click", () => act("reset"));
+resetAction.addEventListener("click", () => {
+    const timer = state.mode === "break" ? "break" : "focus";
+    if (confirm(`Reset the ${timer} timer? Its elapsed time will be cleared.`)) {
+        act("reset");
+    }
+});
+sessionAction.addEventListener("click", () => {
+    if (state.sessionActive) {
+        if (confirm("End this session? The session and current timer will stop. The next session starts from zero.")) {
+            act("endSession");
+        }
+    } else {
+        act("startSession");
+    }
+});
+sessionPause.addEventListener("click", () => {
+    act(state.sessionTickStartedAt === null ? "resumeSession" : "pauseSession");
+});
 manageSites.addEventListener("click", () => {
     chrome.tabs.create({ url: chrome.runtime.getURL("app/frontend/sites.html") });
 });

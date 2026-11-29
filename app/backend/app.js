@@ -2,14 +2,51 @@ const PASS_MS = 5 * 60 * 1000;
 
 function initialState() {
     return {
-        sites: [], mode: "idle", focusElapsed: 0, focusStartedAt: null,
+        sites: [], sessionInitialized: true, sessionActive: false,
+        sessionStartedAt: null, sessionTickStartedAt: null,
+        mode: "idle", sessionElapsed: 0, focusElapsed: 0, focusStartedAt: null,
         breakElapsed: 0, breakStartedAt: null, allowedUntil: {}
     };
 }
 
 async function getState() {
     const { state } = await chrome.storage.local.get("state");
-    return state || initialState();
+    if (!state) return initialState();
+    if (!Object.hasOwn(state, "sessionActive")) {
+        state.sessionActive = false;
+        state.sessionStartedAt = null;
+    }
+    if (!Object.hasOwn(state, "sessionElapsed")) {
+        state.sessionElapsed = state.focusElapsed + state.breakElapsed;
+        state.focusElapsed = 0;
+        state.breakElapsed = 0;
+    }
+    if (!Object.hasOwn(state, "sessionTickStartedAt")) {
+        state.sessionTickStartedAt = null;
+    }
+    if (!state.sessionInitialized) {
+        if (state.sessionActive && state.sessionTickStartedAt !== null) {
+            state.sessionElapsed += Date.now() - state.sessionTickStartedAt;
+        }
+        state.sessionInitialized = true;
+        state.sessionActive = false;
+        state.sessionTickStartedAt = null;
+        state.mode = "idle";
+        state.focusStartedAt = null;
+        state.breakStartedAt = null;
+        state.allowedUntil = {};
+    }
+    if (state.sessionActive && state.sessionTickStartedAt === null) {
+        if (state.mode === "focus" && state.focusStartedAt !== null) {
+            state.focusElapsed += Date.now() - state.focusStartedAt;
+            state.focusStartedAt = null;
+        }
+        if (state.mode === "break" && state.breakStartedAt !== null) {
+            state.breakElapsed += Date.now() - state.breakStartedAt;
+            state.breakStartedAt = null;
+        }
+    }
+    return state;
 }
 
 function normalizeSite(input) {
@@ -31,7 +68,7 @@ async function refresh(state) {
     }
     await chrome.storage.local.set({ state });
     const existing = await chrome.declarativeNetRequest.getDynamicRules();
-    const activeSites = state.mode === "focus"
+    const activeSites = state.sessionActive && state.sessionTickStartedAt !== null && state.mode === "focus"
         ? state.sites.filter(site => !state.allowedUntil[site]) : [];
     await chrome.declarativeNetRequest.updateDynamicRules({
         removeRuleIds: existing.map(rule => rule.id),
@@ -56,7 +93,59 @@ async function handle(message) {
     const now = Date.now();
     switch (message.type) {
         case "get": break;
+        case "startSession":
+            if (!state.sessionActive) {
+                state.sessionActive = true;
+                state.sessionStartedAt = now;
+                state.sessionTickStartedAt = now;
+                state.mode = "idle";
+                state.sessionElapsed = 0;
+                state.focusElapsed = 0;
+                state.focusStartedAt = null;
+                state.breakElapsed = 0;
+                state.breakStartedAt = null;
+                state.allowedUntil = {};
+            }
+            break;
+        case "pauseSession":
+            if (state.sessionActive && state.sessionTickStartedAt !== null) {
+                state.sessionElapsed += now - state.sessionTickStartedAt;
+                state.sessionTickStartedAt = null;
+                if (state.mode === "focus") {
+                    state.focusElapsed += now - state.focusStartedAt;
+                    state.focusStartedAt = null;
+                }
+                if (state.mode === "break") {
+                    state.breakElapsed += now - state.breakStartedAt;
+                    state.breakStartedAt = null;
+                }
+            }
+            break;
+        case "resumeSession":
+            if (state.sessionActive && state.sessionTickStartedAt === null) {
+                state.sessionTickStartedAt = now;
+                if (state.mode === "focus") state.focusStartedAt = now;
+                if (state.mode === "break") state.breakStartedAt = now;
+            }
+            break;
+        case "endSession":
+            if (state.sessionActive) {
+                if (state.sessionTickStartedAt !== null) {
+                    state.sessionElapsed += now - state.sessionTickStartedAt;
+                }
+                state.sessionActive = false;
+                state.sessionTickStartedAt = null;
+                state.mode = "idle";
+                state.focusElapsed = 0;
+                state.breakElapsed = 0;
+                state.focusStartedAt = null;
+                state.breakStartedAt = null;
+                state.allowedUntil = {};
+            }
+            break;
         case "start":
+            if (!state.sessionActive) throw new Error("Start a session first.");
+            if (state.sessionTickStartedAt === null) throw new Error("Resume the session first.");
             if (state.mode === "idle") {
                 state.mode = "focus";
                 state.focusStartedAt = now;
@@ -65,36 +154,44 @@ async function handle(message) {
             break;
         case "pause":
             if (state.mode === "focus") {
-                state.focusElapsed += now - state.focusStartedAt;
+                if (state.focusStartedAt !== null) state.focusElapsed += now - state.focusStartedAt;
                 state.focusStartedAt = null;
                 state.mode = "idle";
             }
             break;
         case "reset":
-            state.mode = "idle";
-            state.focusElapsed = 0;
-            state.focusStartedAt = null;
-            state.breakElapsed = 0;
-            state.breakStartedAt = null;
-            state.allowedUntil = {};
+            if (!state.sessionActive) throw new Error("Start a session first.");
+            if (state.mode === "break") {
+                state.breakElapsed = 0;
+                state.breakStartedAt = now;
+            } else {
+                state.focusElapsed = 0;
+                if (state.mode === "focus") {
+                    state.focusStartedAt = state.sessionTickStartedAt === null ? null : now;
+                }
+            }
             break;
         case "break":
+            if (!state.sessionActive) throw new Error("Start a session first.");
+            if (state.sessionTickStartedAt === null) throw new Error("Resume the session first.");
             if (Object.hasOwn(message, "site") &&
                 (!state.sites.includes(message.site) || state.mode !== "focus")) {
                 throw new Error("This site is no longer blocked.");
             }
             if (state.mode === "break") break;
             if (state.mode === "focus") {
-                state.focusElapsed += now - state.focusStartedAt;
                 state.focusStartedAt = null;
             }
-            state.mode = "break";
+            state.focusElapsed = 0;
             state.breakElapsed = 0;
+            state.mode = "break";
             state.breakStartedAt = now;
             break;
         case "endBreak":
             if (state.mode === "break") {
-                state.breakElapsed += now - state.breakStartedAt;
+                if (state.sessionTickStartedAt === null) throw new Error("Resume the session first.");
+                state.breakElapsed = 0;
+                state.focusElapsed = 0;
                 state.mode = "focus";
                 state.focusStartedAt = now;
                 state.breakStartedAt = null;
@@ -112,7 +209,7 @@ async function handle(message) {
         case "allow": {
             const intention = String(message.intention || "").trim();
             if (!intention) throw new Error("State your intention first.");
-            if (!state.sites.includes(message.site) || state.mode !== "focus") {
+            if (!state.sessionActive || !state.sites.includes(message.site) || state.mode !== "focus") {
                 throw new Error("This site is no longer blocked.");
             }
             state.allowedUntil[message.site] = now + PASS_MS;

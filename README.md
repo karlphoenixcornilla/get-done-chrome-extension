@@ -6,6 +6,6 @@ A Chrome extension for intentional browsing. Focus and breaks are both stopwatch
 
 1. Open `chrome://extensions` in Chrome and enable **Developer mode**.
 2. Select **Load unpacked** and choose this repository folder.
-3. Open Get Done from the toolbar, use **Manage blocked websites** to add websites, and start focusing.
+3. Open Get Done from the toolbar, use **Manage blocked websites** to add websites, then start a session and start focusing.
 
-The timer and blocked website list are saved locally in the browser. The five minute site pass applies to the whole website and restores the block for new navigations when it expires.
+The focus and break timers each start from zero when you switch between them. Pausing focus leaves the session timer running; pausing the session freezes all timers until you resume it. End a session to stop its timers; starting another session begins with zeroed timers. Ending a session or resetting the current focus or break timer asks for confirmation. The timer and blocked website list are saved locally in the browser. Active pages are checked when the extension state changes, you switch tabs or return to the browser, or you open the popup. The five minute site pass applies to the whole website and restores the block for new navigations when it expires.
