@@ -16,7 +16,8 @@
         "run_at": "document_idle"
     }],
     "background": {
-        "service_worker": "app/backend/app.js"
+        "service_worker": "app/backend/app.js",
+        "type": "module"
     },
     "action": {
         "default_icon": {
