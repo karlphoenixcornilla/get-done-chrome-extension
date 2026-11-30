@@ -1,7 +1,7 @@
 (() => {
     const ID = "get-done-floating-timer";
     const existing = document.getElementById(ID);
-    if (existing?.dataset.version === "4") return;
+    if (existing?.dataset.version === "12") return;
     existing?.remove();
 
     const EDGE = 0;
@@ -9,7 +9,7 @@
         ? "none" : "left 560ms cubic-bezier(.22, 1.28, .3, 1), top 560ms cubic-bezier(.22, 1.28, .3, 1)";
     const host = document.createElement("div");
     host.id = ID;
-    host.dataset.version = "4";
+    host.dataset.version = "12";
     host.style.display = "none";
     host.style.transition = "none";
     const shadow = host.attachShadow({ mode: "closed" });
@@ -22,6 +22,7 @@
                 font-family: Arial, sans-serif;
             }
             * { box-sizing: border-box; }
+            .shell { display: flex; flex-direction: column; }
             .widget {
                 display: flex;
                 align-items: center;
@@ -61,15 +62,59 @@
             .mode { font-size: 9px; font-weight: 700; letter-spacing: .12em; }
             .time { margin-top: 2px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
             .toggle { min-width: 37px; height: 30px; padding: 0 5px; font-size: 10px; font-weight: 700; }
+            .mode-action {
+                position: relative;
+                top: -1px;
+                align-self: center;
+                width: 100%;
+                height: 0;
+                margin-bottom: -1px;
+                overflow: hidden;
+                padding: 0;
+                border: 0 solid #000;
+                border-radius: 0 0 12px 12px;
+                background: #000;
+                color: #fff;
+                font-size: 11px;
+                font-weight: 700;
+                white-space: nowrap;
+                opacity: 0;
+                pointer-events: none;
+                transition: height 220ms cubic-bezier(.2, 1.35, .3, 1), opacity 100ms ease;
+            }
+            .shell:has(.widget:hover) .mode-action,
+            .shell:has(.mode-action:hover) .mode-action,
+            .shell:has(.widget :focus-visible) .mode-action,
+            .shell:has(.mode-action:focus-visible) .mode-action {
+                height: 34px;
+                border-width: 0 1px 1px;
+                opacity: 1;
+                pointer-events: auto;
+            }
+            .shell:has(.widget:hover) .widget,
+            .shell:has(.mode-action:hover) .widget,
+            .shell:has(.widget :focus-visible) .widget,
+            .shell:has(.mode-action:focus-visible) .widget { border-radius: 12px 12px 0 0; }
+            .mode-action:hover { background: #fff; color: #000; }
+            .shell.break .mode-action { background: #fff; color: #000; }
+            .shell.break .mode-action:hover { background: #000; color: #fff; }
+            .shell.break .mode-action:focus-visible { outline-color: #000; }
+            .mode-action:disabled { opacity: .5; cursor: not-allowed; }
+            @media (prefers-reduced-motion: reduce) { .mode-action, .end-visit { transition: none; } }
             .close { width: 28px; height: 30px; font-size: 20px; line-height: 1; }
             .collapsed .readout { display: none; }
-            .reminder { display: flex; gap: 8px; max-width: 280px; margin-top: 4px; padding: 8px; border: 1px solid #000; border-radius: 10px; background: #fff; color: #000; font-size: 11px; line-height: 1.35; }
-            .reminder[hidden], .collapsed + .reminder { display: none; }
+            .reminder { max-width: 280px; margin-top: 4px; padding: 8px; border: 1px solid #000; border-radius: 10px; background: #fff; color: #000; font-size: 11px; line-height: 1.35; }
+            .reminder-line { display: flex; gap: 8px; }
+            .reminder[hidden], .shell.collapsed .reminder { display: none; }
             .site-icon, .site-fallback { width: 22px; height: 22px; flex: none; border-radius: 5px; }
             .site-fallback { display: none; place-items: center; background: #000; color: #fff; font-weight: 700; }
             .reminder-copy { min-width: 0; overflow-wrap: anywhere; }
             .remaining { display: block; margin-bottom: 2px; font-weight: 700; }
+            .end-visit { display: block; width: 100%; height: 27px; margin-top: 6px; border: 1px solid #000; color: #000; font-size: 10px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
+            .reminder:hover .end-visit, .reminder:focus-within .end-visit { opacity: 1; pointer-events: auto; }
+            .end-visit:hover { background: #000; color: #fff; }
         </style>
+        <div class="shell">
         <div class="widget">
             <button class="grip" type="button" aria-label="Drag timer" title="Drag timer">⋮⋮</button>
             <div class="readout" aria-live="off">
@@ -79,17 +124,24 @@
             <button class="toggle" type="button" aria-label="Hide timer">Hide</button>
             <button class="close" type="button" aria-label="Close floating timer" title="Close floating timer">×</button>
         </div>
+        <button class="mode-action" type="button"></button>
         <div class="reminder" hidden>
+            <div class="reminder-line">
             <img class="site-icon" width="22" height="22" alt="">
             <span class="site-fallback" aria-hidden="true"></span>
             <div class="reminder-copy"><span class="remaining"></span><span class="reason"></span></div>
+            </div>
+            <button class="end-visit" type="button" aria-label="End website visit">End</button>
+        </div>
         </div>`;
     document.documentElement.append(host);
 
+    const shell = shadow.querySelector(".shell");
     const widget = shadow.querySelector(".widget");
     const grip = shadow.querySelector(".grip");
     const mode = shadow.querySelector(".mode");
     const time = shadow.querySelector(".time");
+    const modeAction = shadow.querySelector(".mode-action");
     const toggle = shadow.querySelector(".toggle");
     const close = shadow.querySelector(".close");
     const reminder = shadow.querySelector(".reminder");
@@ -97,6 +149,7 @@
     const siteFallback = shadow.querySelector(".site-fallback");
     const remaining = shadow.querySelector(".remaining");
     const reason = shadow.querySelector(".reason");
+    const endVisit = shadow.querySelector(".end-visit");
     let state = null;
     let dragging = null;
     let reminderSite = null;
@@ -149,6 +202,10 @@
         time.textContent = clock;
         widget.classList.toggle("collapsed", Boolean(state.floatingCollapsed));
         widget.classList.toggle("break", !focus);
+        shell.classList.toggle("collapsed", Boolean(state.floatingCollapsed));
+        shell.classList.toggle("break", !focus);
+        modeAction.textContent = focus ? "Take a break" : "Resume focus";
+        modeAction.disabled = state.sessionTickStartedAt === null;
         toggle.textContent = state.floatingCollapsed ? "Show" : "Hide";
         toggle.setAttribute("aria-label", state.floatingCollapsed ? "Show timer" : "Hide timer");
         grip.title = `${label} · ${clock} · Drag to move`;
@@ -188,6 +245,40 @@
         render();
         saveControl("close");
     });
+    modeAction.addEventListener("click", async () => {
+        if (!state || state.sessionTickStartedAt === null) return;
+        try {
+            const response = await chrome.runtime.sendMessage({ type: state.mode === "focus" ? "break" : "endBreak" });
+            if (response?.ok) {
+                state = response.state;
+                render();
+            }
+        } catch { /* The current page may need to be reloaded after an extension update. */ }
+    });
+    endVisit.addEventListener("click", async () => {
+        if (!reminderSite || reminder.hidden) return;
+        endVisit.disabled = true;
+        endVisit.textContent = "Ending…";
+        try {
+            const response = await chrome.runtime.sendMessage({ type: "endVisit", site: reminderSite });
+            if (response?.ok) {
+                state = response.state;
+                render();
+            } else {
+                endVisit.title = response?.error || "Could not end visit";
+            }
+        } catch { /* Navigation may close this script after the visit ends. */ }
+        endVisit.disabled = false;
+        endVisit.textContent = "End";
+    });
+    for (const event of ["mouseenter", "mouseleave", "focusin", "focusout"]) {
+        shell.addEventListener(event, () => requestAnimationFrame(place));
+    }
+    new ResizeObserver(() => {
+        if (dragging) return;
+        host.style.transition = "none";
+        place();
+    }).observe(shell);
     grip.addEventListener("pointerdown", event => {
         if (event.button !== 0) return;
         event.preventDefault();
