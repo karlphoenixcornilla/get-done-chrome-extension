@@ -25,3 +25,7 @@ Follow these steps for installation:
 1. Open `chrome://extensions` in Chrome and enable **Developer mode**.
 2. Select **Load unpacked** and choose this repository folder.
 3. Open Get Done from the toolbar, use **Manage blocked websites** to add websites, then start a session and start focusing.
+
+## Architecture
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the current-state architecture, system diagrams, state model, and module reference.

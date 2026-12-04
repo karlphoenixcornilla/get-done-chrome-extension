@@ -1,0 +1,355 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1480 972" width="1480" height="972" role="img" aria-labelledby="title desc">
+  <title id="title">Get Done — System Architecture</title>
+  <desc id="desc">Miro-style component architecture of the Get Done Manifest V3 Chrome extension showing Frontend Surfaces, Background Service Worker modules, Chrome Platform APIs, and their communication paths.</desc>
+
+  <defs>
+    <pattern id="dot-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="1.25" fill="#D5DFEC"/>
+    </pattern>
+    <clipPath id="board-clip">
+      <rect x="0" y="0" width="1480" height="972" rx="18"/>
+    </clipPath>
+    <filter id="card-shadow" x="-6%" y="-10%" width="114%" height="126%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0F172A" flood-opacity="0.07"/>
+    </filter>
+    <marker id="arrow-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#2563EB"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#D97706"/>
+    </marker>
+    <marker id="arrow-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#7C3AED"/>
+    </marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 9 5 L 1 8.5 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Helvetica, Arial, sans-serif; }
+    .mono { font-family: "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    .board-title { font-size: 20px; font-weight: 800; fill: #0F172A; letter-spacing: -0.02em; }
+    .board-sub { font-size: 12px; font-weight: 500; fill: #64748B; }
+    .frame-pill-text { font-size: 11px; font-weight: 800; fill: #FFFFFF; letter-spacing: 0.06em; }
+    .card-title { font-size: 14.5px; font-weight: 700; fill: #0F172A; }
+    .card-file { font-size: 11px; font-weight: 600; fill: #334155; }
+    .card-body { font-size: 11.5px; font-weight: 500; fill: #475569; }
+    .card-meta { font-size: 10.5px; font-weight: 600; fill: #64748B; }
+    .edge-label { font-size: 10.5px; font-weight: 700; fill: #334155; }
+    .legend-text { font-size: 11px; font-weight: 600; fill: #334155; }
+  </style>
+
+  <!-- Canvas background + dot grid -->
+  <g clip-path="url(#board-clip)">
+    <rect x="0" y="0" width="1480" height="972" fill="#FAFBFD"/>
+    <rect x="0" y="0" width="1480" height="972" fill="url(#dot-grid)"/>
+  </g>
+  <rect x="1" y="1" width="1478" height="970" rx="18" fill="none" stroke="#E2E8F0" stroke-width="2"/>
+
+  <!-- Top Board Header -->
+  <g transform="translate(64, 24)">
+    <text x="0" y="21" class="board-title">Get Done — System Architecture</text>
+    <rect x="326" y="4" width="96" height="22" rx="11" fill="#EEF2FF" stroke="#C7D2FE" stroke-width="1"/>
+    <text x="374" y="19" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#4338CA">MV3 · v1.0.0</text>
+    <text x="0" y="42" class="board-sub">Centralized ES-module service worker owning session state, dual-layer site blocking, and cross-tab UI sync</text>
+  </g>
+
+  <!-- Top-Right Legend Card -->
+  <g transform="translate(888, 22)" filter="url(#card-shadow)">
+    <rect x="0" y="0" width="528" height="44" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+    <line x1="18" y1="22" x2="54" y2="22" stroke="#475569" stroke-width="2" marker-end="url(#arrow-slate)"/>
+    <text x="64" y="26" class="legend-text">Direct call / IPC</text>
+    <line x1="186" y1="22" x2="222" y2="22" stroke="#059669" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrow-emerald)"/>
+    <text x="232" y="26" class="legend-text">Reactive / async event</text>
+    <line x1="382" y1="22" x2="418" y2="22" stroke="#D97706" stroke-width="2" stroke-dasharray="6,3" marker-end="url(#arrow-amber)"/>
+    <text x="428" y="26" class="legend-text">UI fast-path</text>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- FRAME 1: FRONTEND SURFACES (app/frontend/)                             -->
+  <!-- ====================================================================== -->
+  <g id="frame-frontend">
+    <rect x="64" y="86" width="1352" height="178" rx="16" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1.5"/>
+    <rect x="80" y="100" width="248" height="24" rx="12" fill="#2563EB"/>
+    <text x="204" y="116" text-anchor="middle" class="frame-pill-text">FRONTEND SURFACES · app/frontend/</text>
+    <text x="1398" y="116" text-anchor="end" class="card-meta" fill="#1D4ED8">Shared monochrome CSS: styles.css (except isolated Shadow DOM)</text>
+
+    <!-- Card 1: Popup UI -->
+    <g transform="translate(94, 138)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="304" height="108" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="16" y="26" class="card-title">Popup UI</text>
+      <rect x="16" y="36" width="144" height="20" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+      <text x="88" y="50" text-anchor="middle" class="mono card-file">popup.html · popup.js</text>
+      <text x="16" y="76" class="card-body">Session &amp; stopwatch controls, wall-snap toggle</text>
+      <text x="16" y="94" class="card-meta">Request-response IPC · 250ms display tick</text>
+    </g>
+
+    <!-- Card 2: Site Manager -->
+    <g transform="translate(426, 138)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="304" height="108" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="16" y="26" class="card-title">Site Manager</text>
+      <rect x="16" y="36" width="144" height="20" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+      <text x="88" y="50" text-anchor="middle" class="mono card-file">sites.html · sites.js</text>
+      <text x="16" y="76" class="card-body">Dedicated extension tab for blocked domains</text>
+      <text x="16" y="94" class="card-meta">Dispatches get, addSite, removeSite</text>
+    </g>
+
+    <!-- Card 3: Intention Gate -->
+    <g transform="translate(758, 138)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="304" height="108" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="16" y="26" class="card-title">Intention Gate</text>
+      <rect x="16" y="36" width="166" height="20" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+      <text x="99" y="50" text-anchor="middle" class="mono card-file">blocked.html · blocked.js</text>
+      <text x="16" y="76" class="card-body">Interrupts blocked sites (?site=&lt;domain&gt;)</text>
+      <text x="16" y="94" class="card-meta">Requires reason + 1–1440m pass or break</text>
+    </g>
+
+    <!-- Card 4: Floating Timer -->
+    <g transform="translate(1090, 138)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="304" height="108" rx="12" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.25"/>
+      <text x="16" y="26" class="card-title">Floating Timer</text>
+      <rect x="16" y="36" width="90" height="20" rx="6" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+      <text x="61" y="50" text-anchor="middle" class="mono card-file">floating.js</text>
+      <rect x="114" y="36" width="118" height="20" rx="6" fill="#ECFDF5" stroke="#A7F3D0" stroke-width="1"/>
+      <text x="173" y="50" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#047857">Closed Shadow DOM</text>
+      <text x="16" y="76" class="card-body">Live stopwatch, drag/snap, visit pass reminder</text>
+      <text x="16" y="94" class="card-meta">Reactive storage.onChanged · 1000ms tick</text>
+    </g>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- FRAME 2: BACKGROUND SERVICE WORKER (app/backend/)                      -->
+  <!-- ====================================================================== -->
+  <g id="frame-backend">
+    <rect x="128" y="328" width="1192" height="330" rx="16" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1.5"/>
+    <rect x="144" y="342" width="320" height="24" rx="12" fill="#D97706"/>
+    <text x="304" y="358" text-anchor="middle" class="frame-pill-text">BACKGROUND SERVICE WORKER · app/backend/</text>
+    <text x="518" y="358" class="card-meta" fill="#B45309">Roadmap placeholder: app/backend/ml/</text>
+
+    <!-- Row 1, Col 1: Event Router (app.js) -->
+    <g transform="translate(158, 384)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="340" height="104" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="16" y="25" class="card-title">Event Router</text>
+      <rect x="16" y="35" width="66" height="20" rx="6" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+      <text x="49" y="49" text-anchor="middle" class="mono card-file">app.js</text>
+      <text x="16" y="74" class="card-body">Service worker entrypoint; wires 7 listeners</text>
+      <text x="16" y="92" class="card-meta">onMessage, onAlarm, tabs, windows, lifecycle</text>
+    </g>
+
+    <!-- Row 1, Col 2: Action Dispatcher (actions.js) -->
+    <g transform="translate(554, 384)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="340" height="104" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="16" y="25" class="card-title">Action Dispatcher</text>
+      <rect x="16" y="35" width="90" height="20" rx="6" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+      <text x="61" y="49" text-anchor="middle" class="mono card-file">actions.js</text>
+      <text x="16" y="74" class="card-body">Single state mutation hub: handle(message)</text>
+      <text x="16" y="92" class="card-meta">15 action types · floating skips refresh()</text>
+    </g>
+
+    <!-- Row 1, Col 3: State Store (state.js) -->
+    <g transform="translate(950, 384)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="340" height="104" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="16" y="25" class="card-title">State Store &amp; Migrations</text>
+      <rect x="16" y="35" width="76" height="20" rx="6" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+      <text x="54" y="49" text-anchor="middle" class="mono card-file">state.js</text>
+      <text x="16" y="74" class="card-body">getState() &amp; initialState() (19 fields)</text>
+      <text x="16" y="92" class="card-meta">Lazy backfill &amp; orphaned timer settlement</text>
+    </g>
+
+    <!-- Row 2, Col 1: Tab Enforcer (tabs.js) -->
+    <g transform="translate(158, 538)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="340" height="104" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="16" y="25" class="card-title">Tab Enforcer</text>
+      <rect x="16" y="35" width="70" height="20" rx="6" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+      <text x="51" y="49" text-anchor="middle" class="mono card-file">tabs.js</text>
+      <rect x="94" y="35" width="144" height="20" rx="6" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+      <text x="166" y="49" text-anchor="middle" class="mono" font-size="9.5" font-weight="600" fill="#64748B">uses state.js · sites.js</text>
+      <text x="16" y="74" class="card-body">checkTab() &amp; checkOpenTabs() across windows</text>
+      <text x="16" y="92" class="card-meta">Redirects open blocked tabs; injects floating.js</text>
+    </g>
+
+    <!-- Row 2, Col 2: Sync Pipeline (refresh.js) -->
+    <g transform="translate(554, 538)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="340" height="104" rx="12" fill="#FFFFFF" stroke="#F59E0B" stroke-width="1.25"/>
+      <text x="16" y="25" class="card-title">Sync Pipeline</text>
+      <rect x="16" y="35" width="88" height="20" rx="6" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+      <text x="60" y="49" text-anchor="middle" class="mono card-file">refresh.js</text>
+      <text x="16" y="74" class="card-body">refresh(state): prune → save → DNR → alarms</text>
+      <text x="16" y="92" class="card-meta">Keeps storage, network rules, alarms &amp; tabs in sync</text>
+    </g>
+
+    <!-- Row 2, Col 3: Site Matcher (sites.js) -->
+    <g transform="translate(950, 538)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="340" height="104" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="16" y="25" class="card-title">Site Normalization &amp; Matching</text>
+      <rect x="16" y="35" width="76" height="20" rx="6" fill="#FFFBEB" stroke="#FDE68A" stroke-width="1"/>
+      <text x="54" y="49" text-anchor="middle" class="mono card-file">sites.js</text>
+      <text x="16" y="74" class="card-body">normalizeSite() strips scheme &amp; leading www.</text>
+      <text x="16" y="92" class="card-meta">blockedSiteForUrl() matches domain + subdomains</text>
+    </g>
+  </g>
+
+  <!-- ====================================================================== -->
+  <!-- FRAME 3: CHROME PLATFORM APIS                                          -->
+  <!-- ====================================================================== -->
+  <g id="frame-chrome">
+    <rect x="64" y="744" width="1352" height="174" rx="16" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1.5"/>
+    <rect x="80" y="758" width="182" height="24" rx="12" fill="#7C3AED"/>
+    <text x="171" y="774" text-anchor="middle" class="frame-pill-text">CHROME PLATFORM APIS</text>
+
+    <!-- Card 1: chrome.tabs & scripting -->
+    <g transform="translate(94, 796)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="304" height="104" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="16" y="25" class="card-title">Tabs &amp; Scripting</text>
+      <rect x="16" y="35" width="174" height="20" rx="6" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+      <text x="103" y="49" text-anchor="middle" class="mono card-file">chrome.tabs · scripting</text>
+      <text x="16" y="74" class="card-body">Redirects already-open tabs &amp; SPA URL changes</text>
+      <text x="16" y="92" class="card-meta">Programmatically injects floating.js</text>
+    </g>
+
+    <!-- Card 2: chrome.alarms -->
+    <g transform="translate(426, 796)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="304" height="104" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="16" y="25" class="card-title">Visit-Pass Alarms</text>
+      <rect x="16" y="35" width="118" height="20" rx="6" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+      <text x="75" y="49" text-anchor="middle" class="mono card-file">chrome.alarms</text>
+      <text x="16" y="74" class="card-body">One alarm per active pass: pass:&lt;site&gt;</text>
+      <text x="16" y="92" class="card-meta">Wakes service worker when pass expires</text>
+    </g>
+
+    <!-- Card 3: declarativeNetRequest -->
+    <g transform="translate(758, 796)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="304" height="104" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>
+      <text x="16" y="25" class="card-title">Network Blocking Rules</text>
+      <rect x="16" y="35" width="214" height="20" rx="6" fill="#FFF1F2" stroke="#FECDD3" stroke-width="1"/>
+      <text x="123" y="49" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#BE123C">chrome.declarativeNetRequest</text>
+      <text x="16" y="74" class="card-body">Dynamic main_frame redirects during focus</text>
+      <text x="16" y="92" class="card-meta">Targets blocked.html?site=&lt;domain&gt;</text>
+    </g>
+
+    <!-- Card 4: chrome.storage.local -->
+    <g transform="translate(1090, 796)" filter="url(#card-shadow)">
+      <rect x="0" y="0" width="304" height="104" rx="12" fill="#FFFFFF" stroke="#A78BFA" stroke-width="1.25"/>
+      <text x="16" y="25" class="card-title">Local State Persistence</text>
+      <rect x="16" y="35" width="166" height="20" rx="6" fill="#F5F3FF" stroke="#DDD6FE" stroke-width="1"/>
+      <text x="99" y="49" text-anchor="middle" class="mono card-file">chrome.storage.local</text>
+      <text x="16" y="74" class="card-body">Single "state" key (no cloud sync yet)</text>
+      <text x="16" y="92" class="card-meta">Emits onChanged to all open tabs</text>
+    </g>
+  </g>
+
+  <!-- Subtle Bottom Footer Metadata -->
+  <text x="740" y="948" text-anchor="middle" class="card-meta" fill="#64748B">
+    Manifest permissions: storage · alarms · declarativeNetRequest · scripting · &lt;all_urls&gt;   |   Web-accessible: blocked.html, blocked.js, styles.css
+  </text>
+
+  <!-- ====================================================================== -->
+  <!-- CONNECTORS & PILL LABELS                                               -->
+  <!-- ====================================================================== -->
+
+  <!-- 1. Frontend Surfaces -> Event Router (app.js) via bus at y=294, dropping cleanly at x=480 (clear of amber pill 144..464) -->
+  <g fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 246 246 L 246 286 Q 246 294 254 294 L 480 294"/>
+    <path d="M 578 246 L 578 286 Q 578 294 570 294 L 480 294"/>
+    <path d="M 910 246 L 910 286 Q 910 294 902 294 L 570 294"/>
+    <path d="M 1190 246 L 1190 286 Q 1190 294 1182 294 L 902 294"/>
+    <path d="M 480 294 L 480 380" marker-end="url(#arrow-blue)"/>
+  </g>
+  <rect x="614" y="282" width="292" height="22" rx="11" fill="#FFFFFF" stroke="#BFDBFE" stroke-width="1"/>
+  <text x="760" y="297" text-anchor="middle" class="mono edge-label" fill="#1D4ED8">chrome.runtime.sendMessage → { ok, state }</text>
+
+  <!-- 2. Internal Backend Connectors -->
+  <g fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- app.js -> actions.js -->
+    <path d="M 498 436 L 550 436" marker-end="url(#arrow-slate)"/>
+    <!-- actions.js -> state.js -->
+    <path d="M 894 436 L 946 436" marker-end="url(#arrow-slate)"/>
+    <!-- app.js -> tabs.js -->
+    <path d="M 280 488 L 280 534" marker-end="url(#arrow-slate)"/>
+    <!-- app.js -> refresh.js (onAlarm / lifecycle) -->
+    <path d="M 442 488 L 442 505 Q 442 513 450 513 L 610 513 Q 618 513 618 521 L 618 534" marker-end="url(#arrow-slate)"/>
+    <!-- actions.js -> refresh.js -->
+    <path d="M 724 488 L 724 534" marker-end="url(#arrow-slate)"/>
+    <!-- actions.js -> sites.js (normalizeSite) -->
+    <path d="M 848 488 L 848 505 Q 848 513 856 513 L 1044 513 Q 1052 513 1052 521 L 1052 534" marker-end="url(#arrow-slate)"/>
+    <!-- refresh.js -> tabs.js -->
+    <path d="M 554 590 L 502 590" marker-end="url(#arrow-slate)"/>
+  </g>
+  <!-- Edge labels inside Backend -->
+  <rect x="498" y="410" width="56" height="18" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="526" y="422.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#334155">handle</text>
+
+  <rect x="893" y="410" width="58" height="18" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="922" y="422.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#334155">getState</text>
+
+  <rect x="687" y="503" width="74" height="20" rx="10" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1"/>
+  <text x="724" y="516.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#B45309">refresh()</text>
+
+  <rect x="468" y="503" width="110" height="20" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="523" y="516.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#475569">alarm / startup</text>
+
+  <rect x="894" y="503" width="102" height="20" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="945" y="516.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#475569">normalizeSite</text>
+
+  <rect x="496" y="600" width="60" height="18" rx="9" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="526" y="612.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#475569">tabs()</text>
+
+  <!-- 3. Backend -> Chrome APIs (Gutter y=658..744) -->
+  <g fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- tabs.js -> chrome.tabs & scripting -->
+    <path d="M 294 642 L 294 792" marker-end="url(#arrow-violet)"/>
+    <!-- refresh.js -> chrome.alarms -->
+    <path d="M 640 642 L 640 676 Q 640 684 632 684 L 586 684 Q 578 684 578 692 L 578 792" marker-end="url(#arrow-violet)"/>
+    <!-- refresh.js -> declarativeNetRequest -->
+    <path d="M 744 642 L 744 676 Q 744 684 752 684 L 902 684 Q 910 684 910 692 L 910 792" marker-end="url(#arrow-violet)"/>
+    <!-- refresh.js -> chrome.storage.local -->
+    <path d="M 824 642 L 824 666 Q 824 674 832 674 L 1152 674 Q 1160 674 1160 682 L 1160 792" marker-end="url(#arrow-violet)"/>
+    <!-- state.js <- chrome.storage.local (read) -->
+    <path d="M 1228 796 L 1228 712 Q 1228 704 1236 704 L 1296 704 Q 1304 704 1304 696 L 1304 444 Q 1304 436 1296 436 L 1294 436" stroke-dasharray="4,3" marker-end="url(#arrow-violet)"/>
+  </g>
+
+  <!-- Floating UI fast-path: actions.js -> storage.local (skips refresh) -->
+  <g fill="none" stroke="#D97706" stroke-width="2" stroke-dasharray="6,3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 884 384 L 884 364 Q 884 356 892 356 L 1328 356 Q 1336 356 1336 364 L 1336 720 Q 1336 728 1328 728 L 1298 728 Q 1290 728 1290 736 L 1290 792" marker-end="url(#arrow-amber)"/>
+  </g>
+  <rect x="984" y="664" width="132" height="20" rx="10" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1"/>
+  <text x="1050" y="678" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#6D28D9">storage.local.set</text>
+
+  <rect x="782" y="698" width="128" height="20" rx="10" fill="#FFFFFF" stroke="#FECDD3" stroke-width="1"/>
+  <text x="846" y="712" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#BE123C">updateDynamicRules</text>
+
+  <rect x="518" y="698" width="120" height="20" rx="10" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1"/>
+  <text x="578" y="712" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#6D28D9">alarms.create()</text>
+
+  <rect x="214" y="698" width="160" height="20" rx="10" fill="#FFFFFF" stroke="#DDD6FE" stroke-width="1"/>
+  <text x="294" y="712" text-anchor="middle" class="mono" font-size="10" font-weight="700" fill="#6D28D9">update / executeScript</text>
+
+  <rect x="1028" y="346" width="150" height="20" rx="10" fill="#FFFFFF" stroke="#FDE68A" stroke-width="1"/>
+  <text x="1103" y="359.5" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#B45309">floating → storage</text>
+
+  <!-- 4. Reactive & Async Return Lanes (Dedicated Left & Right corridors) -->
+  <!-- Right corridor: chrome.storage.local -> Floating Timer (storage.onChanged) -->
+  <g fill="none" stroke="#059669" stroke-width="2.25" stroke-dasharray="6,4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 1374 796 L 1374 250" marker-end="url(#arrow-emerald)"/>
+  </g>
+  <g transform="translate(1374, 506) rotate(-90)">
+    <rect x="-92" y="-12" width="184" height="24" rx="12" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.25"/>
+    <text x="0" y="4" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#047857">chrome.storage.onChanged</text>
+  </g>
+
+  <!-- Left corridor: chrome.alarms & chrome.tabs/windows -> app.js (clear of purple Frame 3 pill) -->
+  <g fill="none" stroke="#059669" stroke-width="2.25" stroke-dasharray="6,4" stroke-linecap="round" stroke-linejoin="round">
+    <!-- From alarms (exits top at x=480, well right of purple pill) -->
+    <path d="M 480 796 L 480 730 Q 480 722 472 722 L 88 722 Q 80 722 80 714 L 80 444 Q 80 436 88 436 L 154 436" marker-end="url(#arrow-emerald)"/>
+    <!-- From tabs (exits left edge at x=94, y=848, clear of purple pill) -->
+    <path d="M 94 848 L 88 848 Q 80 848 80 840 L 80 714"/>
+  </g>
+  <g transform="translate(80, 580) rotate(-90)">
+    <rect x="-96" y="-12" width="192" height="24" rx="12" fill="#FFFFFF" stroke="#A7F3D0" stroke-width="1.25"/>
+    <text x="0" y="4" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#047857">onAlarm · tabs · windows</text>
+  </g>
+</svg>
