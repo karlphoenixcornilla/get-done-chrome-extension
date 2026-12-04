@@ -1,25 +1,31 @@
-// Check pages people already have open, since a focus session can begin while
-// they are on a useful but distracting website. This also puts the stopwatch
-// on the pages they are using during focus and breaks.
+// Check pages people already have open, since a site can be blocked
+// independently or when a focus session begins. This also puts the stopwatch
+// or standalone visit reminder on the pages they are visiting.
 import { getState } from "./state.js";
-import { blockedSiteForUrl } from "./sites.js";
+import { getBlockingConfig, getBlockingPasses } from "./blocking.js";
+import { blockedSiteForUrl, activePassSiteForUrl } from "./sites.js";
 
 // Check one page when someone opens or returns to it, so an existing tab does
-// not become a way to drift back into doomscrolling during focus.
+// not become a way to drift back into doomscrolling.
 export async function checkTab(tabId) {
     try {
         const tab = await chrome.tabs.get(tabId);
         if (!tab.url) return;
-        const state = await getState();
-        const site = blockedSiteForUrl(tab.url, state);
+        const [state, blockingConfig, blockingPasses] = await Promise.all([
+            getState(),
+            getBlockingConfig(),
+            getBlockingPasses()
+        ]);
+        const site = blockedSiteForUrl(tab.url, blockingConfig, blockingPasses, state);
         if (site) {
             await chrome.tabs.update(tabId, {
                 url: chrome.runtime.getURL("app/frontend/blocked.html") + `?site=${encodeURIComponent(site)}`
             });
             return;
         }
-        if (state.sessionActive && (state.mode === "focus" || state.mode === "break") &&
-            /^https?:\/\//.test(tab.url)) {
+        const needsTimer = state.sessionActive && (state.mode === "focus" || state.mode === "break");
+        const needsReminder = Boolean(activePassSiteForUrl(tab.url, blockingConfig, blockingPasses, state));
+        if ((needsTimer || needsReminder) && /^https?:\/\//.test(tab.url)) {
             await chrome.scripting.executeScript({
                 target: { tabId }, files: ["app/frontend/floating.js"]
             });

@@ -1,7 +1,7 @@
 (() => {
     const ID = "get-done-floating-timer";
     const existing = document.getElementById(ID);
-    if (existing?.dataset.version === "12") return;
+    if (existing?.dataset.version === "13") return;
     existing?.remove();
 
     const EDGE = 0;
@@ -9,7 +9,7 @@
         ? "none" : "left 560ms cubic-bezier(.22, 1.28, .3, 1), top 560ms cubic-bezier(.22, 1.28, .3, 1)";
     const host = document.createElement("div");
     host.id = ID;
-    host.dataset.version = "12";
+    host.dataset.version = "13";
     host.style.display = "none";
     host.style.transition = "none";
     const shadow = host.attachShadow({ mode: "closed" });
@@ -104,8 +104,16 @@
             .close { width: 28px; height: 30px; font-size: 20px; line-height: 1; }
             .collapsed .readout { display: none; }
             .reminder { max-width: 280px; margin-top: 4px; padding: 8px; border: 1px solid #000; border-radius: 10px; background: #fff; color: #000; font-size: 11px; line-height: 1.35; }
+            .reminder-head { display: none; align-items: center; gap: 4px; margin: -2px 0 6px; padding-bottom: 5px; border-bottom: 1px solid rgba(0, 0, 0, .15); }
+            .reminder-title { font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+            .reminder-grip { width: 22px; height: 24px; font-size: 15px; }
+            .reminder-grip:hover { background: rgba(0, 0, 0, .1); }
+            .reminder-grip:focus-visible { outline-color: #000; }
+            .shell.reminder-only .widget, .shell.reminder-only .mode-action { display: none; }
+            .shell.reminder-only .reminder { margin-top: 0; box-shadow: 3px 3px 0 rgba(0, 0, 0, .25); }
+            .shell.reminder-only .reminder-head { display: flex; }
             .reminder-line { display: flex; gap: 8px; }
-            .reminder[hidden], .shell.collapsed .reminder { display: none; }
+            .reminder[hidden], .shell:not(.reminder-only).collapsed .reminder { display: none; }
             .site-icon, .site-fallback { width: 22px; height: 22px; flex: none; border-radius: 5px; }
             .site-fallback { display: none; place-items: center; background: #000; color: #fff; font-weight: 700; }
             .reminder-copy { min-width: 0; overflow-wrap: anywhere; }
@@ -116,7 +124,7 @@
         </style>
         <div class="shell">
         <div class="widget">
-            <button class="grip" type="button" aria-label="Drag timer" title="Drag timer">⋮⋮</button>
+            <button class="grip widget-grip" type="button" aria-label="Drag timer" title="Drag timer">⋮⋮</button>
             <div class="readout" aria-live="off">
                 <div class="mode"></div>
                 <div class="time"></div>
@@ -126,6 +134,10 @@
         </div>
         <button class="mode-action" type="button"></button>
         <div class="reminder" hidden>
+            <div class="reminder-head">
+                <button class="grip reminder-grip" type="button" aria-label="Drag reminder" title="Drag reminder">⋮⋮</button>
+                <span class="reminder-title">INTENTIONAL VISIT</span>
+            </div>
             <div class="reminder-line">
             <img class="site-icon" width="22" height="22" alt="">
             <span class="site-fallback" aria-hidden="true"></span>
@@ -138,7 +150,8 @@
 
     const shell = shadow.querySelector(".shell");
     const widget = shadow.querySelector(".widget");
-    const grip = shadow.querySelector(".grip");
+    const grip = shadow.querySelector(".widget-grip");
+    const reminderGrip = shadow.querySelector(".reminder-grip");
     const mode = shadow.querySelector(".mode");
     const time = shadow.querySelector(".time");
     const modeAction = shadow.querySelector(".mode-action");
@@ -151,6 +164,8 @@
     const reason = shadow.querySelector(".reason");
     const endVisit = shadow.querySelector(".end-visit");
     let state = null;
+    let blockingConfig = null;
+    let blockingPasses = null;
     let dragging = null;
     let reminderSite = null;
 
@@ -169,15 +184,26 @@
         return Math.max(EDGE, Math.min(value, Math.max(EDGE, maximum - EDGE)));
     }
 
+    function effectiveBlockedSites() {
+        if (!blockingConfig) return [];
+        const activeBreak = Boolean(state?.sessionActive && state.sessionTickStartedAt !== null && state.mode === "break");
+        if (activeBreak) return [];
+        const activeFocus = Boolean(state?.sessionActive && state.sessionTickStartedAt !== null && state.mode === "focus");
+        const always = blockingConfig.always || [];
+        if (!activeFocus) return always;
+        const focus = blockingConfig.groups?.focus || [];
+        return [...new Set([...always, ...focus])];
+    }
+
     function place() {
-        if (!state || dragging || host.style.display === "none") return;
+        if (dragging || host.style.display === "none") return;
         const width = host.getBoundingClientRect().width;
         const height = host.getBoundingClientRect().height;
-        const position = state.floatingPosition;
+        const position = state?.floatingPosition;
         let x = position?.x ?? innerWidth - width - EDGE;
         let y = position?.y ?? (innerHeight - height) / 2;
-        if (state.floatingSnap !== false) {
-            switch (state.floatingWall || (state.floatingCorner?.endsWith("left") ? "left" : "right")) {
+        if (state?.floatingSnap !== false) {
+            switch (state?.floatingWall || "right") {
                 case "top": y = EDGE; break;
                 case "bottom": y = innerHeight - height - EDGE; break;
                 case "left": x = EDGE; break;
@@ -189,30 +215,42 @@
     }
 
     function render() {
-        const visible = state?.sessionActive && (state.mode === "focus" || state.mode === "break") && !state.floatingClosed;
+        const showTimer = Boolean(state?.sessionActive && (state.mode === "focus" || state.mode === "break") && !state.floatingClosed);
+        const hostname = location.hostname.toLowerCase();
+        const now = Date.now();
+        const site = effectiveBlockedSites().find(domain =>
+            (hostname === domain || hostname.endsWith(`.${domain}`)) &&
+            blockingPasses?.allowedUntil?.[domain] > now && blockingPasses?.allowedReasons?.[domain]);
+        const showReminder = Boolean(site) && (!showTimer || !state?.floatingCollapsed);
+        const visible = showTimer || showReminder;
         host.style.display = visible ? "block" : "none";
         if (!visible) return;
-        const focus = state.mode === "focus";
-        const startedAt = focus ? state.focusStartedAt : state.breakStartedAt;
-        const elapsed = (focus ? state.focusElapsed : state.breakElapsed) || 0;
-        const duration = elapsed + (startedAt == null ? 0 : Date.now() - startedAt);
-        const label = `${focus ? "FOCUS" : "BREAK"}${state.sessionTickStartedAt === null ? " PAUSED" : ""}`;
-        const clock = formatTime(duration);
-        mode.textContent = label;
-        time.textContent = clock;
-        widget.classList.toggle("collapsed", Boolean(state.floatingCollapsed));
-        widget.classList.toggle("break", !focus);
-        shell.classList.toggle("collapsed", Boolean(state.floatingCollapsed));
-        shell.classList.toggle("break", !focus);
-        modeAction.textContent = focus ? "Take a break" : "Resume focus";
-        modeAction.disabled = state.sessionTickStartedAt === null;
-        toggle.textContent = state.floatingCollapsed ? "Show" : "Hide";
-        toggle.setAttribute("aria-label", state.floatingCollapsed ? "Show timer" : "Hide timer");
-        grip.title = `${label} · ${clock} · Drag to move`;
-        const hostname = location.hostname.toLowerCase();
-        const site = state.mode === "focus" && state.sites?.find(domain =>
-            (hostname === domain || hostname.endsWith(`.${domain}`)) &&
-            state.allowedUntil?.[domain] > Date.now() && state.allowedReasons?.[domain]);
+
+        const reminderOnly = !showTimer && showReminder;
+        shell.classList.toggle("reminder-only", reminderOnly);
+        if (showTimer) {
+            const focus = state.mode === "focus";
+            const startedAt = focus ? state.focusStartedAt : state.breakStartedAt;
+            const elapsed = (focus ? state.focusElapsed : state.breakElapsed) || 0;
+            const duration = elapsed + (startedAt == null ? 0 : now - startedAt);
+            const label = `${focus ? "FOCUS" : "BREAK"}${state.sessionTickStartedAt === null ? " PAUSED" : ""}`;
+            const clock = formatTime(duration);
+            mode.textContent = label;
+            time.textContent = clock;
+            widget.classList.toggle("collapsed", Boolean(state.floatingCollapsed));
+            widget.classList.toggle("break", !focus);
+            shell.classList.toggle("collapsed", Boolean(state.floatingCollapsed));
+            shell.classList.toggle("break", !focus);
+            modeAction.textContent = focus ? "Take a break" : "Resume focus";
+            modeAction.disabled = state.sessionTickStartedAt === null;
+            toggle.textContent = state.floatingCollapsed ? "Show" : "Hide";
+            toggle.setAttribute("aria-label", state.floatingCollapsed ? "Show timer" : "Hide timer");
+            grip.title = `${label} · ${clock} · Drag to move`;
+        } else {
+            widget.classList.remove("collapsed", "break");
+            shell.classList.remove("collapsed", "break");
+        }
+
         reminder.hidden = !site;
         if (site) {
             if (reminderSite !== site) {
@@ -222,10 +260,17 @@
                 siteFallback.textContent = site[0].toUpperCase();
                 siteIcon.src = document.querySelector("link[rel~='icon']")?.href || `${location.origin}/favicon.ico`;
             }
-            remaining.textContent = `${formatTime(state.allowedUntil[site] - Date.now())} left on ${site}`;
-            reason.textContent = state.allowedReasons[site];
+            remaining.textContent = `${formatTime(blockingPasses.allowedUntil[site] - now)} left on ${site}`;
+            reason.textContent = blockingPasses.allowedReasons[site];
         }
         place();
+    }
+
+    function applySnapshot(snapshot) {
+        if (!snapshot) return;
+        state = snapshot;
+        if (snapshot.blockingConfig) blockingConfig = snapshot.blockingConfig;
+        if (snapshot.blockingPasses) blockingPasses = snapshot.blockingPasses;
     }
 
     async function saveControl(action) {
@@ -250,7 +295,7 @@
         try {
             const response = await chrome.runtime.sendMessage({ type: state.mode === "focus" ? "break" : "endBreak" });
             if (response?.ok) {
-                state = response.state;
+                applySnapshot(response.state);
                 render();
             }
         } catch { /* The current page may need to be reloaded after an extension update. */ }
@@ -262,7 +307,7 @@
         try {
             const response = await chrome.runtime.sendMessage({ type: "endVisit", site: reminderSite });
             if (response?.ok) {
-                state = response.state;
+                applySnapshot(response.state);
                 render();
             } else {
                 endVisit.title = response?.error || "Could not end visit";
@@ -279,21 +324,7 @@
         host.style.transition = "none";
         place();
     }).observe(shell);
-    grip.addEventListener("pointerdown", event => {
-        if (event.button !== 0) return;
-        event.preventDefault();
-        dragging = { x: event.clientX, y: event.clientY,
-            left: parseFloat(host.style.left), top: parseFloat(host.style.top) };
-        host.style.transition = "none";
-        grip.setPointerCapture(event.pointerId);
-    });
-    grip.addEventListener("pointermove", event => {
-        if (!dragging) return;
-        const width = host.getBoundingClientRect().width;
-        const height = host.getBoundingClientRect().height;
-        host.style.left = `${clamp(dragging.left + event.clientX - dragging.x, innerWidth - width)}px`;
-        host.style.top = `${clamp(dragging.top + event.clientY - dragging.y, innerHeight - height)}px`;
-    });
+
     function finishDrag() {
         if (!dragging) return;
         dragging = null;
@@ -304,28 +335,65 @@
         };
         const wall = Object.keys(distances).reduce((nearest, side) =>
             distances[side] < distances[nearest] ? side : nearest, "top");
-        state.floatingPosition = { x: rect.left, y: rect.top };
-        state.floatingWall = wall;
-        host.style.transition = state.floatingSnap === false ? "none" : SNAP_TRANSITION;
+        if (state) {
+            state.floatingPosition = { x: rect.left, y: rect.top };
+            state.floatingWall = wall;
+        }
+        host.style.transition = state?.floatingSnap === false ? "none" : SNAP_TRANSITION;
         place();
         chrome.runtime.sendMessage({ type: "floating", action: "move",
             x: rect.left, y: rect.top, wall });
     }
-    grip.addEventListener("pointerup", finishDrag);
-    grip.addEventListener("pointercancel", finishDrag);
+
+    function bindGrip(gripElement) {
+        gripElement.addEventListener("pointerdown", event => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            dragging = { x: event.clientX, y: event.clientY,
+                left: parseFloat(host.style.left), top: parseFloat(host.style.top) };
+            host.style.transition = "none";
+            gripElement.setPointerCapture(event.pointerId);
+        });
+        gripElement.addEventListener("pointermove", event => {
+            if (!dragging) return;
+            const width = host.getBoundingClientRect().width;
+            const height = host.getBoundingClientRect().height;
+            host.style.left = `${clamp(dragging.left + event.clientX - dragging.x, innerWidth - width)}px`;
+            host.style.top = `${clamp(dragging.top + event.clientY - dragging.y, innerHeight - height)}px`;
+        });
+        gripElement.addEventListener("pointerup", finishDrag);
+        gripElement.addEventListener("pointercancel", finishDrag);
+    }
+
+    bindGrip(grip);
+    bindGrip(reminderGrip);
     window.addEventListener("resize", place);
-    chrome.storage.local.get("state").then(result => {
+    chrome.storage.local.get(["state", "blockingConfig", "blockingPasses"]).then(result => {
         state = result.state;
+        blockingConfig = result.blockingConfig;
+        blockingPasses = result.blockingPasses;
         render();
     });
     chrome.storage.onChanged.addListener((changes, area) => {
-        if (area !== "local" || !changes.state) return;
-        if (state?.floatingSnap === false && changes.state.newValue.floatingSnap !== false) {
-            host.style.transition = SNAP_TRANSITION;
+        if (area !== "local") return;
+        let updated = false;
+        if (changes.state) {
+            if (state?.floatingSnap === false && changes.state.newValue?.floatingSnap !== false) {
+                host.style.transition = SNAP_TRANSITION;
+            }
+            if (changes.state.newValue?.floatingSnap === false) host.style.transition = "none";
+            state = changes.state.newValue;
+            updated = true;
         }
-        if (changes.state.newValue.floatingSnap === false) host.style.transition = "none";
-        state = changes.state.newValue;
-        render();
+        if (changes.blockingConfig) {
+            blockingConfig = changes.blockingConfig.newValue;
+            updated = true;
+        }
+        if (changes.blockingPasses) {
+            blockingPasses = changes.blockingPasses.newValue;
+            updated = true;
+        }
+        if (updated) render();
     });
     setInterval(render, 1000);
 })();

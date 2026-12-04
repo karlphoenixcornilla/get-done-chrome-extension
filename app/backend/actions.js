@@ -1,14 +1,28 @@
 // Keep the choices from the popup, blocked page, and floating timer in one
 // place so they change the same focus session and website passes.
-import { getState, MAX_VISIT_MINUTES } from "./state.js";
-import { normalizeSite } from "./sites.js";
-import { refresh } from "./refresh.js";
+import { getState } from "./state.js";
+import {
+    MAX_VISIT_MINUTES,
+    getBlockingConfig,
+    saveBlockingConfig,
+    getBlockingPasses,
+    getEffectiveBlockedSites,
+    isKnownBlockedSite,
+    addSiteToConfig,
+    removeSiteFromConfig,
+    clearFocusOnlyPasses
+} from "./blocking.js";
+import { refresh, buildSnapshot } from "./refresh.js";
 
 // Apply each choice to the saved session, then update blocking and open pages.
 // The stopwatches follow the person's focus and need for rest rather than a
 // fixed countdown; a website pass also keeps their reason in view.
 export async function handle(message) {
-    const state = await getState();
+    const [state, blockingConfig, blockingPasses] = await Promise.all([
+        getState(),
+        getBlockingConfig(),
+        getBlockingPasses()
+    ]);
     const now = Date.now();
     switch (message.type) {
         case "get": break;
@@ -23,8 +37,7 @@ export async function handle(message) {
                 state.focusStartedAt = null;
                 state.breakElapsed = 0;
                 state.breakStartedAt = null;
-                state.allowedUntil = {};
-                state.allowedReasons = {};
+                clearFocusOnlyPasses(blockingConfig, blockingPasses);
             }
             break;
         case "pauseSession":
@@ -60,8 +73,7 @@ export async function handle(message) {
                 state.breakElapsed = 0;
                 state.focusStartedAt = null;
                 state.breakStartedAt = null;
-                state.allowedUntil = {};
-                state.allowedReasons = {};
+                clearFocusOnlyPasses(blockingConfig, blockingPasses);
             }
             break;
         case "start":
@@ -96,7 +108,7 @@ export async function handle(message) {
             if (!state.sessionActive) throw new Error("Start a session first.");
             if (state.sessionTickStartedAt === null) throw new Error("Resume the session first.");
             if (Object.hasOwn(message, "site") &&
-                (!state.sites.includes(message.site) || state.mode !== "focus")) {
+                (!getEffectiveBlockedSites(blockingConfig, state).includes(message.site) || state.mode !== "focus")) {
                 throw new Error("This site is no longer blocked.");
             }
             if (state.mode === "break") break;
@@ -117,37 +129,43 @@ export async function handle(message) {
             }
             break;
         case "addSite": {
-            const site = normalizeSite(message.site);
-            if (!state.sites.includes(site)) state.sites.push(site);
+            const scope = message.scope ?? "always";
+            addSiteToConfig(blockingConfig, message.site, scope);
+            await saveBlockingConfig(blockingConfig);
             break;
         }
-        case "removeSite":
-            state.sites = state.sites.filter(site => site !== message.site);
-            delete state.allowedUntil[message.site];
-            delete state.allowedReasons[message.site];
+        case "removeSite": {
+            const scope = message.scope ?? "always";
+            removeSiteFromConfig(blockingConfig, message.site, scope);
+            await saveBlockingConfig(blockingConfig);
+            if (!isKnownBlockedSite(message.site, blockingConfig)) {
+                delete blockingPasses.allowedUntil[message.site];
+                delete blockingPasses.allowedReasons[message.site];
+            }
             break;
+        }
         case "allow": {
             const intention = String(message.intention || "").trim();
             if (!intention) throw new Error("State your intention first.");
-            const requestedMinutes = Number(message.minutes ?? state.visitMinutes);
+            const requestedMinutes = Number(message.minutes ?? blockingPasses.visitMinutes);
             const minutes = Math.min(requestedMinutes, MAX_VISIT_MINUTES);
             if (!Number.isInteger(minutes) || minutes < 1) {
                 throw new Error("Choose a visit time from 1 to 1440 minutes.");
             }
-            if (!state.sessionActive || !state.sites.includes(message.site) || state.mode !== "focus") {
+            if (!getEffectiveBlockedSites(blockingConfig, state).includes(message.site)) {
                 throw new Error("This site is no longer blocked.");
             }
-            state.visitMinutes = minutes;
-            state.allowedUntil[message.site] = now + minutes * 60 * 1000;
-            state.allowedReasons[message.site] = intention;
+            blockingPasses.visitMinutes = minutes;
+            blockingPasses.allowedUntil[message.site] = now + minutes * 60 * 1000;
+            blockingPasses.allowedReasons[message.site] = intention;
             break;
         }
         case "endVisit":
-            if (!state.sites.includes(message.site) || !(state.allowedUntil[message.site] > now)) {
+            if (!isKnownBlockedSite(message.site, blockingConfig) || !(blockingPasses.allowedUntil[message.site] > now)) {
                 throw new Error("This visit has already ended.");
             }
-            delete state.allowedUntil[message.site];
-            delete state.allowedReasons[message.site];
+            delete blockingPasses.allowedUntil[message.site];
+            delete blockingPasses.allowedReasons[message.site];
             break;
         case "floating": {
             switch (message.action) {
@@ -167,9 +185,9 @@ export async function handle(message) {
                 default: throw new Error("Unknown floating timer action.");
             }
             await chrome.storage.local.set({ state });
-            return state;
+            return buildSnapshot(state, blockingConfig, blockingPasses);
         }
         default: throw new Error("Unknown action.");
     }
-    return refresh(state);
+    return refresh(state, blockingConfig, blockingPasses);
 }

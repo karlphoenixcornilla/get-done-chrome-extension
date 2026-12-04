@@ -1,17 +1,15 @@
-// Keep the session, website passes, and floating timer choices together so the
-// stopwatches can pick up where someone left off after the extension restarts.
-export const DEFAULT_VISIT_MINUTES = 5;
-export const MAX_VISIT_MINUTES = 1440;
+// Keep the session and floating timer choices together so the stopwatches can
+// pick up where someone left off after the extension restarts. Website blocking
+// rules and visit passes live separately in blocking.js.
 
 // Start with empty stopwatches because focus and breaks should last as long as
 // someone needs, rather than ending at a fixed Pomodoro time.
 export function initialState() {
     return {
-        sites: [], sessionInitialized: true, sessionActive: false,
+        sessionInitialized: true, sessionActive: false,
         sessionStartedAt: null, sessionTickStartedAt: null,
         mode: "idle", sessionElapsed: 0, focusElapsed: 0, focusStartedAt: null,
-        breakElapsed: 0, breakStartedAt: null, allowedUntil: {}, allowedReasons: {},
-        visitMinutes: DEFAULT_VISIT_MINUTES,
+        breakElapsed: 0, breakStartedAt: null,
         floatingClosed: false, floatingCollapsed: false, floatingSnap: true,
         floatingWall: "right", floatingPosition: null
     };
@@ -22,9 +20,10 @@ export function initialState() {
 export async function getState() {
     const { state } = await chrome.storage.local.get("state");
     if (!state) return initialState();
-    if (!Object.hasOwn(state, "visitMinutes")) {
-        state.visitMinutes = DEFAULT_VISIT_MINUTES;
-    }
+    delete state.sites;
+    delete state.allowedUntil;
+    delete state.allowedReasons;
+    delete state.visitMinutes;
     if (!Object.hasOwn(state, "sessionActive")) {
         state.sessionActive = false;
         state.sessionStartedAt = null;
@@ -45,7 +44,6 @@ export async function getState() {
     }
     delete state.floatingCorner;
     if (!Object.hasOwn(state, "floatingPosition")) state.floatingPosition = null;
-    if (!Object.hasOwn(state, "allowedReasons")) state.allowedReasons = {};
     if (!state.sessionInitialized) {
         if (state.sessionActive && state.sessionTickStartedAt !== null) {
             state.sessionElapsed += Date.now() - state.sessionTickStartedAt;
@@ -56,8 +54,6 @@ export async function getState() {
         state.mode = "idle";
         state.focusStartedAt = null;
         state.breakStartedAt = null;
-        state.allowedUntil = {};
-        state.allowedReasons = {};
     }
     if (state.sessionActive && state.sessionTickStartedAt === null) {
         if (state.mode === "focus" && state.focusStartedAt !== null) {

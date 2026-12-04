@@ -1,10 +1,13 @@
 const site = new URLSearchParams(location.search).get("site");
 const siteName = document.getElementById("site-name");
+const introPrefix = document.getElementById("intro-prefix");
+const introSuffix = document.getElementById("intro-suffix");
 const form = document.getElementById("intention-form");
 const intention = document.getElementById("intention");
 const visitMinutes = document.getElementById("visit-minutes");
 const visitLabel = document.getElementById("visit-label");
 const maxVisitMinutes = Number(visitMinutes.max);
+const breakSection = document.getElementById("break-section");
 const breakButton = document.getElementById("break-button");
 const error = document.getElementById("error");
 
@@ -29,6 +32,20 @@ function updateVisitLabel() {
 
 visitMinutes.addEventListener("input", updateVisitLabel);
 
+function render(state, { initializeMinutes = false } = {}) {
+    if (!state) return;
+    const isActiveFocus = Boolean(state.sessionActive && state.sessionTickStartedAt !== null && state.mode === "focus");
+    breakSection.hidden = !isActiveFocus;
+    introPrefix.textContent = isActiveFocus ? "You opened " : "";
+    introSuffix.textContent = isActiveFocus
+        ? " while focusing. Say what you came to do, then choose how long to visit."
+        : " is on your blocked list. Say what you came to do, then choose how long to visit.";
+    if (initializeMinutes) {
+        visitMinutes.value = state.blockingPasses?.visitMinutes || 5;
+        updateVisitLabel();
+    }
+}
+
 async function send(type, extra = {}) {
     error.textContent = "";
     try {
@@ -48,9 +65,12 @@ form.addEventListener("submit", async event => {
 });
 
 send("get").then(state => {
-    if (state) {
-        visitMinutes.value = state.visitMinutes || 5;
-        updateVisitLabel();
+    render(state, { initializeMinutes: true });
+});
+
+chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === "local" && changes.state?.newValue) {
+        render(changes.state.newValue);
     }
 });
 

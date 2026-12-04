@@ -12,7 +12,7 @@
         <div class="pause-icon">✳</div>
         <p class="eyebrow">A MOMENT OF INTENTION</p>
         <h1>What brings you here?</h1>
-        <p class="intro">You opened <strong id="site-name"></strong> while focusing. Say what you came to do, then choose how long to visit.</p>
+        <p class="intro"><span id="intro-prefix"></span><strong id="site-name"></strong><span id="intro-suffix"> is on your blocked list. Say what you came to do, then choose how long to visit.</span></p>
         <form id="intention-form">
             <label for="intention">My intention</label>
             <textarea id="intention" rows="3" maxlength="240" placeholder="I need to..." required></textarea>
@@ -25,9 +25,11 @@
             </div>
             <button class="primary" type="submit"><span id="visit-label">Visit for 5 minutes</span><span aria-hidden="true">↗</span></button>
         </form>
-        <div class="divider"><span>or</span></div>
-        <button class="break-choice" id="break-button"><span>Take a break</span><span aria-hidden="true">→</span></button>
-        <p class="footnote">Your break counts up until you choose to focus again.</p>
+        <div id="break-section" hidden>
+            <div class="divider"><span>or</span></div>
+            <button class="break-choice" id="break-button"><span>Take a break</span><span aria-hidden="true">→</span></button>
+            <p class="footnote">Your break counts up until you choose to focus again.</p>
+        </div>
         <p class="error" id="error" role="alert"></p>
     </main>
     <script src="blocked.js"></script>

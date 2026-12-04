@@ -63,9 +63,13 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .floating-settings > button { padding: 6px 8px; border: 1px solid var(--ink); border-radius: 8px; background: var(--paper); color: var(--ink); font-size: 10px; font-weight: 700; }
 .floating-settings > button:hover { background: var(--ink); color: var(--paper); }
 .sites-page { display: grid; min-height: 100vh; place-items: center; padding: 28px; background: var(--paper); }
-.sites-card { width: min(100%, 460px); padding: 36px 42px; border: 1px solid var(--ink); border-radius: 22px; background: var(--paper); box-shadow: 10px 10px 0 var(--ink); }
+.sites-card { width: min(100%, 520px); padding: 36px 42px; border: 1px solid var(--ink); border-radius: 22px; background: var(--paper); box-shadow: 10px 10px 0 var(--ink); }
 .sites-card .eyebrow { margin-top: 34px; }
-.sites-card .intro { margin-bottom: 24px; }
+.sites-card .error:empty { display: none; }
+.block-section { margin-top: 22px; }
+.block-section + .block-section { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); }
+.block-section h2 { margin: 0 0 6px; font-size: 16px; font-weight: 800; letter-spacing: -.02em; }
+.sites-card .intro { margin-bottom: 16px; }
 .site-form { display: flex; gap: 7px; }
 .site-form input { min-width: 0; flex: 1; padding: 10px 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: 12px; }
 .site-form input::placeholder, .interruption textarea::placeholder { color: var(--muted); }

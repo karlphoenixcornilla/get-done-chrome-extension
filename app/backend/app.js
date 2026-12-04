@@ -1,7 +1,7 @@
-// Connect Chrome events to the focus session so blocking and the floating
-// stopwatch follow someone as they move between pages and take breaks.
+// Connect Chrome events to the focus session and independent blocking rules so
+// blocking and the floating widget follow someone across pages and restarts.
 import { handle } from "./actions.js";
-import { getState } from "./state.js";
+import { normalizeBlockingConfig } from "./blocking.js";
 import { refresh } from "./refresh.js";
 import { checkTab, checkOpenTabs } from "./tabs.js";
 
@@ -12,10 +12,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
 });
 
-// Restore blocking when a visit ends or the extension starts again.
-chrome.alarms.onAlarm.addListener(() => { getState().then(refresh); });
-chrome.runtime.onStartup.addListener(() => { getState().then(refresh); });
-chrome.runtime.onInstalled.addListener(() => { getState().then(refresh); });
+// Restore blocking when a visit ends, the extension starts, or synced rules arrive.
+chrome.alarms.onAlarm.addListener(() => { refresh(); });
+chrome.runtime.onStartup.addListener(() => { refresh(); });
+chrome.runtime.onInstalled.addListener(() => { refresh(); });
+chrome.storage.onChanged.addListener(async (changes, area) => {
+    if (area !== "sync" || !changes.blockingConfig?.newValue) return;
+    const normalized = normalizeBlockingConfig(changes.blockingConfig.newValue);
+    const { blockingConfig: currentLocal } = await chrome.storage.local.get("blockingConfig");
+    if (JSON.stringify(currentLocal) === JSON.stringify(normalized)) return;
+    await chrome.storage.local.set({ blockingConfig: normalized });
+    await refresh(undefined, normalized, undefined);
+});
 // Recheck the page someone returns to, including one that was already open.
 chrome.tabs.onActivated.addListener(({ tabId }) => { checkTab(tabId); });
 // Check each new address so a navigation does not lead away from the task.
