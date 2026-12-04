@@ -2,14 +2,15 @@
     "manifest_version": 3,
     "name": "Get Done",
     "version": "1.0.0",
-    "description": "A focus stopwatch with intentional website breaks",
+    "description": "Pomodoro focus and break timers with intentional website visits",
     "icons": {
         "16": "images/logo-16.png",
         "48": "images/logo-48.png",
         "128": "images/logo-128.png"
     },
-    "permissions": ["storage", "alarms", "declarativeNetRequest", "scripting"],
+    "permissions": ["storage", "alarms", "declarativeNetRequest", "scripting", "offscreen"],
     "host_permissions": ["<all_urls>"],
+    "options_page": "app/frontend/settings.html",
     "content_scripts": [{
         "matches": ["http://*/*", "https://*/*"],
         "js": ["app/frontend/floating.js"],
