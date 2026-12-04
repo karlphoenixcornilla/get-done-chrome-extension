@@ -24,7 +24,7 @@ The extension spans four execution contexts: the **background service worker** (
 | --- | --- | --- |
 | `manifest.json` | Extension metadata | Declares MV3 service worker, permissions (`storage`, `alarms`, `declarativeNetRequest`, `scripting`, `offscreen`), `options_page`, content script, popup action, and web-accessible resources. |
 | `app/backend/app.js` | Service worker | Entrypoint; binds Chrome listeners (`runtime.onMessage`, `alarms.onAlarm`, `runtime.onStartup`, `runtime.onInstalled`, `storage.onChanged` for `sync`, `tabs.onActivated`, `tabs.onUpdated`, `windows.onFocusChanged`). |
-| `app/backend/settings.js` | Service worker | Owns `timerSettings` (`local` + `sync`), `MODE_RING` doubly circular linked list (`focus <-> shortBreak <-> longBreak`), validation (`1..180` minutes), and `durationMsForMode()`. |
+| `app/backend/settings.js` | Service worker | Owns `timerSettings` (`local` + `sync`), `MODE_RING` doubly circular linked list (`focus <-> shortBreak <-> longBreak`), validation (`1..1440` minutes), and `durationMsForMode()`. |
 | `app/backend/state.js` | Service worker | Defines `initialState(settings)` and `getState(settings)` read-time migrations and legacy session cleanup. |
 | `app/backend/audio.js` | Service worker | Creates or reuses the MV3 offscreen document and sends `{ type: "playChime" }` on timer completion. |
 | `app/backend/offscreen.html`, `offscreen.js` | Offscreen document | Synthesizes a built-in two-tone Web Audio chime when notified by `audio.js`. |
@@ -52,9 +52,9 @@ Durable state is split across four storage keys so timer resets or mode switches
 | Field | Type | Default | Purpose |
 | --- | --- | --- | --- |
 | `version` | `number` | `1` | Schema version for timer settings. |
-| `focusMinutes` | `number` | `25` | Focus session duration in minutes (`1..180`). |
-| `shortBreakMinutes` | `number` | `5` | Short break duration in minutes (`1..180`). |
-| `longBreakMinutes` | `number` | `15` | Long break duration in minutes (`1..180`). |
+| `focusMinutes` | `number` | `25` | Focus session duration in minutes (`1..1440`). |
+| `shortBreakMinutes` | `number` | `5` | Short break duration in minutes (`1..1440`). |
+| `longBreakMinutes` | `number` | `15` | Long break duration in minutes (`1..1440`). |
 | `soundEnabled` | `boolean` | `true` | Plays the built-in chime via the offscreen document when a timer reaches zero. |
 
 ### `state` (`chrome.storage.local`)
@@ -129,7 +129,7 @@ All frontend surfaces communicate with the service worker through `chrome.runtim
 | `pause` | — | Flushes `remainingMs = Math.max(0, endsAt - now)`, nulls `endsAt`, sets `status = "paused"` | Yes |
 | `reset` | — | Clears focus-only passes if in `focus`, sets `"idle"` with full configured duration | Yes |
 | `break` | Optional `site` | Ends active focus, clears focus-only passes, switches to `shortBreak`, and starts countdown immediately | Yes |
-| `saveTimerSettings` | `settings` | Validates `1..180` min integers and `soundEnabled`, persists to `local` + `sync`, updates `idle` duration | Yes |
+| `saveTimerSettings` | `settings` | Validates `1..1440` min integers and `soundEnabled`, persists to `local` + `sync`, updates `idle` duration | Yes |
 | `addSite` | `site`, optional `scope` | Normalizes and adds hostname to `always` or `groups.focus` | Yes |
 | `removeSite` | `site`, optional `scope` | Removes hostname and cleans orphaned passes | Yes |
 | `allow` | `site`, `intention`, optional `minutes` | Grants timed visit pass (`1..1440` min) for an effectively blocked site | Yes |
