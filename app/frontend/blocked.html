@@ -27,8 +27,15 @@
         </form>
         <div id="break-section" hidden>
             <div class="divider"><span>or</span></div>
-            <button class="break-choice" id="break-button"><span>Take a break</span><span aria-hidden="true">→</span></button>
-            <p class="footnote">Your break counts up until you choose to focus again.</p>
+            <button class="break-choice" id="break-button" type="button"><span>Take a break</span><span aria-hidden="true">→</span></button>
+            <div class="break-confirm" id="break-confirm" hidden>
+                <p>End your focus session and start a short break?</p>
+                <div class="break-confirm-actions">
+                    <button class="primary" id="confirm-break" type="button">Yes, start break</button>
+                    <button class="secondary" id="cancel-break" type="button">Keep focusing</button>
+                </div>
+            </div>
+            <p class="footnote" id="break-footnote">Ends focus and starts a short break.</p>
         </div>
         <p class="error" id="error" role="alert"></p>
     </main>
