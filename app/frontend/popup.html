@@ -10,28 +10,22 @@
     <main>
         <header class="topbar">
             <img class="mark" src="../../images/logo-16.png" width="16" height="16" alt=""><span>GET DONE</span><span class="topbar-note">stay intentional</span>
-            <button class="settings-button" id="manage-sites" type="button" aria-label="Manage blocked websites" title="Manage blocked websites">
+            <button class="settings-button" id="open-settings" type="button" aria-label="Settings" title="Settings">
                 <svg viewBox="2.4 3.5 12.2 12.2" width="22" height="22" fill="currentColor" aria-hidden="true" focusable="false">
                     <path fill-rule="evenodd" d="M14.09 9.026a.391.391 0 0 0-.312-.371l-.952-.165a.315.315 0 0 0-.05-.003 4.386 4.386 0 0 0-.467-1.125.344.344 0 0 0 .034-.039l.556-.79a.391.391 0 0 0-.041-.482l-.81-.81a.391.391 0 0 0-.483-.042l-.79.557a.315.315 0 0 0-.039.033 4.41 4.41 0 0 0-1.124-.466.284.284 0 0 0-.004-.05l-.164-.952a.391.391 0 0 0-.37-.312H7.926a.39.39 0 0 0-.37.312l-.165.951a.315.315 0 0 0-.004.05 4.408 4.408 0 0 0-1.125.467.293.293 0 0 0-.039-.033L5.435 5.2a.391.391 0 0 0-.483.042l-.81.81a.391.391 0 0 0-.042.483l.557.79a.313.313 0 0 0 .033.038 4.397 4.397 0 0 0-.466 1.125.316.316 0 0 0-.05.003l-.952.165a.391.391 0 0 0-.312.37v1.147a.39.39 0 0 0 .312.37l.952.165a.317.317 0 0 0 .05.004 4.396 4.396 0 0 0 .466 1.124.313.313 0 0 0-.033.04l-.557.789a.391.391 0 0 0 .042.482l.81.81a.39.39 0 0 0 .483.042l.79-.557a.293.293 0 0 0 .039-.033 4.375 4.375 0 0 0 1.124.466.316.316 0 0 0 .004.051l.164.952a.39.39 0 0 0 .371.312h1.146a.391.391 0 0 0 .37-.312l.165-.952a.285.285 0 0 0 .004-.05 4.377 4.377 0 0 0 1.124-.467.315.315 0 0 0 .04.033l.789.557a.39.39 0 0 0 .483-.041l.81-.81a.391.391 0 0 0 .042-.483l-.557-.79a.344.344 0 0 0-.033-.039 4.386 4.386 0 0 0 .466-1.124.316.316 0 0 0 .05-.004l.952-.165a.39.39 0 0 0 .312-.37zm-3.686.573A1.904 1.904 0 1 1 8.5 7.695a1.904 1.904 0 0 1 1.904 1.904z" />
                 </svg>
             </button>
         </header>
-        <section class="session-summary no-session" id="session-summary">
-            <p class="eyebrow" id="session-label" hidden>STARTED</p>
-            <div class="session-started" id="session-started" hidden></div>
-            <p class="session-prompt" id="session-prompt" hidden>
-                <span>ready to</span>
-                <strong>GET things DONE?</strong>
-            </p>
-            <div class="session-controls">
-                <button class="session-action" id="session-pause" type="button" hidden>Pause session</button>
-                <button class="session-action" id="session-action" type="button">Start session</button>
+        <section class="timer-card" id="timer-card">
+            <div class="carousel" id="mode-carousel" role="group" aria-label="Timer mode selector">
+                <button class="carousel-arrow" id="mode-prev" type="button" aria-label="Previous timer mode" title="Previous mode">▲</button>
+                <div class="carousel-viewport">
+                    <span class="eyebrow carousel-label" id="mode-label">FOCUS SESSION</span>
+                </div>
+                <button class="carousel-arrow" id="mode-next" type="button" aria-label="Next timer mode" title="Next mode">▼</button>
             </div>
-        </section>
-        <section class="timer-card" id="timer-card" hidden>
-            <p class="eyebrow" id="mode-label">READY WHEN YOU ARE</p>
             <div class="timer-display">
-                <div class="time" id="time">00:00:00</div>
+                <div class="time" id="time">25:00</div>
                 <button class="reset-button" id="reset-action" type="button" aria-label="Reset current timer" title="Reset current timer" hidden>
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                         <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -41,8 +35,7 @@
             </div>
             <p class="timer-hint" id="timer-hint">Start focusing when you're ready.</p>
             <div class="actions">
-                <button class="primary" id="main-action">Start focusing</button>
-                <button class="secondary" id="break-action" hidden>Take a break</button>
+                <button class="primary" id="main-action" type="button">Start focus</button>
             </div>
         </section>
         <section class="floating-settings" aria-label="Floating timer settings">
