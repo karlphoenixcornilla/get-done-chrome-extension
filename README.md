@@ -1,31 +1,29 @@
 # Get Done
 
-### Why I built Get Done
+### What Get Done does
 
-Conventional Pomodoro timers have fixed count-down timers. But, many people find those fixed timers to be misaligned with how long their focus time actually lasts before they need to rest. Some find the need for more time, while others start to get distracted before their timer ends. The fixed Pomodoro timer doesn't take into account the fatigue that builds up over the session as well. You'll find yourself putting more effort into keeping yourself focused on the task at hand rather than the actual task at hand. When focus becomes the issue, the quality and productivity of the task at hand suffers.
+Get Done combines simple Pomodoro countdown timers with intentional website blocking.
 
-Distraction from websites are also another matter, but what if that website is both distracting and useful? There is the tendency for using that website for your task to spiral out into doomscrolling.
-
-### Get Done helps you Get things Done intent
-
-Rather than having a fixed count-down timer like how Pomodoros work, Get Done tracks your focus and break sessions with a stopwatch. In every webpage, you can see floater that shows how long your focus/break session has been going.
-
-When you decide to unblock a webpage for a task, you'll need to state a reason. That reason will be displayed along with the unblocked countdown to remind you of why you're there in the first place.
+- **Focus sessions and break sessions**: Switch between **Focus session**, **Short break**, and **Long break** using the vertical carousel in the popup or the floating timer on every webpage.
+- **Customizable timer durations**: Configure how long focus sessions, short breaks, and long breaks run (and toggle the end-of-timer chime) from **Settings**.
+- **Built-in timer alert**: When a timer reaches `00:00`, Get Done plays a chime and slides the carousel to the next idle mode (`Focus` -> `Short break`, `Short break` / `Long break` -> `Focus`) without auto-starting.
+- **Intentional website blocking**: Websites in **Websites blocked** are always paused before opening (even during breaks). Websites in **Blocked during focus session** are paused only while a focus timer is running. To visit a blocked website, state your intention and set a timed visit pass.
 
 ### Upcoming features
 
-- In the near feature, I will include an ML that runs locally predict your energy levels per session, based on time-of-day, how long the session has been going, and how much your breaks restore your focus energy.
-- After that, I will add an ability to sync your sessions as well.
-- Make a mobile version and see the timers in standby mode.
+- Custom ringtones for timer alerts.
+- Local ML that predicts your energy levels based on time-of-day and how your breaks restore your focus energy.
+- Cross-device sync for timer state.
+- Mobile version with standby timers.
 
-## How to Install 
+## How to Install
 
 Follow these steps for installation:
 
 1. Open `chrome://extensions` in Chrome and enable **Developer mode**.
 2. Select **Load unpacked** and choose this repository folder.
-3. Open Get Done from the toolbar, use **Manage blocked websites** to add websites, then start a session and start focusing.
+3. Open Get Done from the toolbar, open **Settings** (the gear icon) to configure timer durations and blocked websites, then start a focus session.
 
 ## Architecture
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the current-state architecture, system diagrams, state model, and module reference.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the current-state architecture, state model, and module reference.
