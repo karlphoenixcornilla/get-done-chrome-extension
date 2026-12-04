@@ -6,6 +6,39 @@ const longBreakMinutes = document.getElementById("long-break-minutes");
 const soundEnabled = document.getElementById("sound-enabled");
 const timerSettingsStatus = document.getElementById("timer-settings-status");
 
+const timerInputs = [focusMinutes, shortBreakMinutes, longBreakMinutes];
+const MAX_TIMER_MINUTES = 1440;
+let timerSaveTimeout = null;
+let saveToken = 0;
+
+function maxMinutesFor(input) {
+    const parsed = Number(input.max);
+    return Number.isInteger(parsed) && parsed > 0 ? parsed : MAX_TIMER_MINUTES;
+}
+
+function clampMinutesInput(input) {
+    const trimmed = input.value.trim();
+    if (!trimmed) return;
+    const maxMinutes = maxMinutesFor(input);
+    if (Number(trimmed) > maxMinutes) {
+        input.value = String(maxMinutes);
+    }
+}
+
+function isValidTimerInput(input) {
+    const trimmed = input.value.trim();
+    if (!trimmed) return false;
+    const parsed = Number(trimmed);
+    return Number.isInteger(parsed) && parsed >= 1 && parsed <= maxMinutesFor(input);
+}
+
+function syncTimerInput(input, value, force = false) {
+    const next = String(value);
+    if (force || (document.activeElement !== input && input.value !== next)) {
+        input.value = next;
+    }
+}
+
 const sections = [
     {
         scope: "always",
@@ -25,11 +58,11 @@ const sections = [
     }
 ];
 
-function renderTimerSettings(timerSettings) {
+function renderTimerSettings(timerSettings, options = {}) {
     const settings = timerSettings || {};
-    focusMinutes.value = String(settings.focusMinutes ?? 25);
-    shortBreakMinutes.value = String(settings.shortBreakMinutes ?? 5);
-    longBreakMinutes.value = String(settings.longBreakMinutes ?? 15);
+    syncTimerInput(focusMinutes, settings.focusMinutes ?? 25, options.force);
+    syncTimerInput(shortBreakMinutes, settings.shortBreakMinutes ?? 5, options.force);
+    syncTimerInput(longBreakMinutes, settings.longBreakMinutes ?? 15, options.force);
     soundEnabled.checked = settings.soundEnabled !== false;
 }
 
@@ -57,18 +90,18 @@ function renderBlockingConfig(blockingConfig) {
     }
 }
 
-function renderSnapshot(snapshot) {
+function renderSnapshot(snapshot, options = {}) {
     if (!snapshot) return;
-    renderTimerSettings(snapshot.timerSettings);
+    renderTimerSettings(snapshot.timerSettings, options);
     renderBlockingConfig(snapshot.blockingConfig);
 }
 
-async function send(type, extra = {}) {
+async function send(type, extra = {}, renderOptions = {}) {
     error.textContent = "";
     try {
         const response = await chrome.runtime.sendMessage({ type, ...extra });
         if (!response.ok) throw new Error(response.error);
-        renderSnapshot(response.state);
+        renderSnapshot(response.state, renderOptions);
         return true;
     } catch (caught) {
         error.textContent = caught.message;
@@ -76,18 +109,15 @@ async function send(type, extra = {}) {
     }
 }
 
-for (const input of [focusMinutes, shortBreakMinutes, longBreakMinutes, soundEnabled]) {
-    input.addEventListener("input", () => { timerSettingsStatus.textContent = ""; });
-    input.addEventListener("change", () => { timerSettingsStatus.textContent = ""; });
-}
-
 function parseOptionalMinutes(input) {
     const trimmed = input.value.trim();
     return trimmed === "" ? undefined : Number(trimmed);
 }
 
-timerSettingsForm.addEventListener("submit", async event => {
-    event.preventDefault();
+async function saveTimerSettingsNow({ force = false } = {}) {
+    clearTimeout(timerSaveTimeout);
+    timerSaveTimeout = null;
+    const token = ++saveToken;
     timerSettingsStatus.textContent = "";
     const ok = await send("saveTimerSettings", {
         settings: {
@@ -96,8 +126,42 @@ timerSettingsForm.addEventListener("submit", async event => {
             longBreakMinutes: parseOptionalMinutes(longBreakMinutes),
             soundEnabled: soundEnabled.checked
         }
+    }, { force });
+    if (ok && token === saveToken) {
+        timerSettingsStatus.textContent = "Saved.";
+    }
+}
+
+for (const input of timerInputs) {
+    input.addEventListener("input", () => {
+        timerSettingsStatus.textContent = "";
+        error.textContent = "";
+        clampMinutesInput(input);
+        clearTimeout(timerSaveTimeout);
+        if (!timerInputs.every(isValidTimerInput)) return;
+        timerSaveTimeout = setTimeout(() => {
+            saveTimerSettingsNow();
+        }, 250);
     });
-    if (ok) timerSettingsStatus.textContent = "Saved.";
+    input.addEventListener("change", () => {
+        clampMinutesInput(input);
+        saveTimerSettingsNow({ force: true });
+    });
+    input.addEventListener("keydown", event => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        clampMinutesInput(input);
+        saveTimerSettingsNow({ force: true });
+    });
+}
+
+soundEnabled.addEventListener("change", () => {
+    saveTimerSettingsNow({ force: true });
+});
+
+timerSettingsForm.addEventListener("submit", event => {
+    event.preventDefault();
+    saveTimerSettingsNow({ force: true });
 });
 
 for (const { scope, form, input } of sections) {

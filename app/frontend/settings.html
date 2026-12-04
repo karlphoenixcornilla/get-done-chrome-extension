@@ -19,17 +19,17 @@
                 <div class="timer-grid">
                     <label class="timer-field" for="focus-minutes">
                         <span>Focus session</span>
-                        <input id="focus-minutes" type="number" min="1" max="180" step="1" value="25" placeholder="25">
+                        <input id="focus-minutes" type="number" min="1" max="1440" step="1" value="25" placeholder="25">
                         <span class="timer-field-unit">minutes</span>
                     </label>
                     <label class="timer-field" for="short-break-minutes">
                         <span>Short break</span>
-                        <input id="short-break-minutes" type="number" min="1" max="180" step="1" value="5" placeholder="5">
+                        <input id="short-break-minutes" type="number" min="1" max="1440" step="1" value="5" placeholder="5">
                         <span class="timer-field-unit">minutes</span>
                     </label>
                     <label class="timer-field" for="long-break-minutes">
                         <span>Long break</span>
-                        <input id="long-break-minutes" type="number" min="1" max="180" step="1" value="15" placeholder="15">
+                        <input id="long-break-minutes" type="number" min="1" max="1440" step="1" value="15" placeholder="15">
                         <span class="timer-field-unit">minutes</span>
                     </label>
                 </div>
@@ -37,10 +37,7 @@
                     <input id="sound-enabled" type="checkbox" checked>
                     <span>Play chime when timer ends</span>
                 </label>
-                <div class="timer-settings-actions">
-                    <button class="primary" type="submit">Save timers</button>
-                    <span class="settings-status" id="timer-settings-status" role="status"></span>
-                </div>
+                <span class="settings-status" id="timer-settings-status" role="status"></span>
             </form>
         </section>
         <section class="settings-section" aria-labelledby="always-heading">
