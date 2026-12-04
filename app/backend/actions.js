@@ -1,12 +1,22 @@
-// Keep the choices from the popup, blocked page, and floating timer in one
-// place so they change the same focus session and website passes.
+// Keep the choices from the popup, blocked page, settings page, and floating
+// timer in one place so they change the same Pomodoro timer and website rules.
 import { getState } from "./state.js";
+import {
+    TIMER_MODES,
+    durationMsForMode,
+    getTimerSettings,
+    saveTimerSettings,
+    shortestSlideDirection,
+    stepMode,
+    validateTimerSettings
+} from "./settings.js";
 import {
     MAX_VISIT_MINUTES,
     getBlockingConfig,
     saveBlockingConfig,
     getBlockingPasses,
     getEffectiveBlockedSites,
+    isFocusing,
     isKnownBlockedSite,
     addSiteToConfig,
     removeSiteFromConfig,
@@ -14,120 +24,104 @@ import {
 } from "./blocking.js";
 import { refresh, buildSnapshot } from "./refresh.js";
 
-// Apply each choice to the saved session, then update blocking and open pages.
-// The stopwatches follow the person's focus and need for rest rather than a
-// fixed countdown; a website pass also keeps their reason in view.
+function setIdleMode(state, mode, direction, timerSettings) {
+    const durationMs = durationMsForMode(mode, timerSettings);
+    state.mode = mode;
+    state.slideDirection = direction;
+    state.status = "idle";
+    state.durationMs = durationMs;
+    state.remainingMs = durationMs;
+    state.endsAt = null;
+}
+
+// Apply each user choice to the saved timer state, settings, or blocking
+// rules, then reconcile alarms, blocking rules, and open tabs.
 export async function handle(message) {
+    let timerSettings = await getTimerSettings();
     const [state, blockingConfig, blockingPasses] = await Promise.all([
-        getState(),
+        getState(timerSettings),
         getBlockingConfig(),
         getBlockingPasses()
     ]);
     const now = Date.now();
     switch (message.type) {
-        case "get": break;
-        case "startSession":
-            if (!state.sessionActive) {
-                state.sessionActive = true;
-                state.sessionStartedAt = now;
-                state.sessionTickStartedAt = now;
-                state.mode = "idle";
-                state.sessionElapsed = 0;
-                state.focusElapsed = 0;
-                state.focusStartedAt = null;
-                state.breakElapsed = 0;
-                state.breakStartedAt = null;
-                clearFocusOnlyPasses(blockingConfig, blockingPasses);
-            }
+        case "get":
             break;
-        case "pauseSession":
-            if (state.sessionActive && state.sessionTickStartedAt !== null) {
-                state.sessionElapsed += now - state.sessionTickStartedAt;
-                state.sessionTickStartedAt = null;
-                if (state.mode === "focus") {
-                    state.focusElapsed += now - state.focusStartedAt;
-                    state.focusStartedAt = null;
-                }
-                if (state.mode === "break") {
-                    state.breakElapsed += now - state.breakStartedAt;
-                    state.breakStartedAt = null;
-                }
-            }
-            break;
-        case "resumeSession":
-            if (state.sessionActive && state.sessionTickStartedAt === null) {
-                state.sessionTickStartedAt = now;
-                if (state.mode === "focus") state.focusStartedAt = now;
-                if (state.mode === "break") state.breakStartedAt = now;
-            }
-            break;
-        case "endSession":
-            if (state.sessionActive) {
-                if (state.sessionTickStartedAt !== null) {
-                    state.sessionElapsed += now - state.sessionTickStartedAt;
-                }
-                state.sessionActive = false;
-                state.sessionTickStartedAt = null;
-                state.mode = "idle";
-                state.focusElapsed = 0;
-                state.breakElapsed = 0;
-                state.focusStartedAt = null;
-                state.breakStartedAt = null;
-                clearFocusOnlyPasses(blockingConfig, blockingPasses);
-            }
-            break;
-        case "start":
-            if (!state.sessionActive) throw new Error("Start a session first.");
-            if (state.sessionTickStartedAt === null) throw new Error("Resume the session first.");
-            if (state.mode === "idle") {
-                state.mode = "focus";
-                state.focusStartedAt = now;
-                state.breakStartedAt = null;
-            }
-            break;
-        case "pause":
+        case "stepMode": {
+            const nextMode = stepMode(state.mode, message.direction);
             if (state.mode === "focus") {
-                if (state.focusStartedAt !== null) state.focusElapsed += now - state.focusStartedAt;
-                state.focusStartedAt = null;
-                state.mode = "idle";
+                clearFocusOnlyPasses(blockingConfig, blockingPasses);
             }
+            setIdleMode(state, nextMode, message.direction, timerSettings);
             break;
-        case "reset":
-            if (!state.sessionActive) throw new Error("Start a session first.");
-            if (state.mode === "break") {
-                state.breakElapsed = 0;
-                state.breakStartedAt = now;
-            } else {
-                state.focusElapsed = 0;
-                if (state.mode === "focus") {
-                    state.focusStartedAt = state.sessionTickStartedAt === null ? null : now;
-                }
+        }
+        case "selectMode": {
+            if (!TIMER_MODES.includes(message.mode)) {
+                throw new Error("Invalid timer mode.");
             }
+            const direction = shortestSlideDirection(state.mode, message.mode);
+            if (state.mode === "focus" && message.mode !== "focus") {
+                clearFocusOnlyPasses(blockingConfig, blockingPasses);
+            }
+            setIdleMode(state, message.mode, direction, timerSettings);
             break;
-        case "break":
-            if (!state.sessionActive) throw new Error("Start a session first.");
-            if (state.sessionTickStartedAt === null) throw new Error("Resume the session first.");
+        }
+        case "start": {
+            if (state.status === "running") break;
+            if (!Number.isFinite(state.remainingMs) || state.remainingMs <= 0) {
+                const durationMs = durationMsForMode(state.mode, timerSettings);
+                state.durationMs = durationMs;
+                state.remainingMs = durationMs;
+            }
+            state.status = "running";
+            state.endsAt = now + state.remainingMs;
+            break;
+        }
+        case "pause": {
+            if (state.status !== "running") break;
+            state.remainingMs = Math.max(0, state.endsAt - now);
+            state.endsAt = null;
+            state.status = "paused";
+            break;
+        }
+        case "reset": {
+            if (state.mode === "focus") {
+                clearFocusOnlyPasses(blockingConfig, blockingPasses);
+            }
+            const durationMs = durationMsForMode(state.mode, timerSettings);
+            state.status = "idle";
+            state.durationMs = durationMs;
+            state.remainingMs = durationMs;
+            state.endsAt = null;
+            break;
+        }
+        case "break": {
             if (Object.hasOwn(message, "site") &&
-                (!getEffectiveBlockedSites(blockingConfig, state).includes(message.site) || state.mode !== "focus")) {
+                (!isFocusing(state) || !getEffectiveBlockedSites(blockingConfig, state).includes(message.site))) {
                 throw new Error("This site is no longer blocked.");
             }
-            if (state.mode === "break") break;
             if (state.mode === "focus") {
-                if (state.focusStartedAt !== null) state.focusElapsed += now - state.focusStartedAt;
-                state.focusStartedAt = null;
+                clearFocusOnlyPasses(blockingConfig, blockingPasses);
             }
-            state.mode = "break";
-            state.breakStartedAt = now;
+            const breakDurationMs = durationMsForMode("shortBreak", timerSettings);
+            state.mode = "shortBreak";
+            state.slideDirection = "next";
+            state.status = "running";
+            state.durationMs = breakDurationMs;
+            state.remainingMs = breakDurationMs;
+            state.endsAt = now + breakDurationMs;
             break;
-        case "endBreak":
-            if (state.mode === "break") {
-                if (state.sessionTickStartedAt === null) throw new Error("Resume the session first.");
-                if (state.breakStartedAt !== null) state.breakElapsed += now - state.breakStartedAt;
-                state.mode = "focus";
-                state.focusStartedAt = now;
-                state.breakStartedAt = null;
+        }
+        case "saveTimerSettings": {
+            const validated = validateTimerSettings(message.settings);
+            timerSettings = await saveTimerSettings(validated);
+            if (state.status === "idle") {
+                const durationMs = durationMsForMode(state.mode, timerSettings);
+                state.durationMs = durationMs;
+                state.remainingMs = durationMs;
             }
             break;
+        }
         case "addSite": {
             const scope = message.scope ?? "always";
             addSiteToConfig(blockingConfig, message.site, scope);
@@ -185,9 +179,10 @@ export async function handle(message) {
                 default: throw new Error("Unknown floating timer action.");
             }
             await chrome.storage.local.set({ state });
-            return buildSnapshot(state, blockingConfig, blockingPasses);
+            return buildSnapshot(state, blockingConfig, blockingPasses, timerSettings);
         }
-        default: throw new Error("Unknown action.");
+        default:
+            throw new Error("Unknown action.");
     }
-    return refresh(state, blockingConfig, blockingPasses);
+    return refresh(state, blockingConfig, blockingPasses, timerSettings);
 }

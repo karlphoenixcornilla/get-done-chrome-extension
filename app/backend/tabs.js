@@ -1,7 +1,8 @@
 // Check pages people already have open, since a site can be blocked
-// independently or when a focus session begins. This also puts the stopwatch
-// or standalone visit reminder on the pages they are visiting.
+// independently or when a focus timer begins. This also puts the floating
+// timer or standalone visit reminder on the pages they are visiting.
 import { getState } from "./state.js";
+import { getTimerSettings } from "./settings.js";
 import { getBlockingConfig, getBlockingPasses } from "./blocking.js";
 import { blockedSiteForUrl, activePassSiteForUrl } from "./sites.js";
 
@@ -11,8 +12,9 @@ export async function checkTab(tabId) {
     try {
         const tab = await chrome.tabs.get(tabId);
         if (!tab.url) return;
+        const timerSettings = await getTimerSettings();
         const [state, blockingConfig, blockingPasses] = await Promise.all([
-            getState(),
+            getState(timerSettings),
             getBlockingConfig(),
             getBlockingPasses()
         ]);
@@ -23,7 +25,7 @@ export async function checkTab(tabId) {
             });
             return;
         }
-        const needsTimer = state.sessionActive && (state.mode === "focus" || state.mode === "break");
+        const needsTimer = !state.floatingClosed;
         const needsReminder = Boolean(activePassSiteForUrl(tab.url, blockingConfig, blockingPasses, state));
         if ((needsTimer || needsReminder) && /^https?:\/\//.test(tab.url)) {
             await chrome.scripting.executeScript({

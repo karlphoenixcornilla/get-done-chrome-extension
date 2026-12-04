@@ -122,15 +122,10 @@ export async function getBlockingPasses() {
 }
 
 export function isFocusing(state) {
-    return Boolean(state?.sessionActive && state.sessionTickStartedAt !== null && state.mode === "focus");
-}
-
-export function isOnActiveBreak(state) {
-    return Boolean(state?.sessionActive && state.sessionTickStartedAt !== null && state.mode === "break");
+    return Boolean(state?.status === "running" && state.mode === "focus");
 }
 
 export function getEffectiveBlockedSites(config, state) {
-    if (isOnActiveBreak(state)) return [];
     if (isFocusing(state)) {
         return [...new Set([...config.always, ...config.groups.focus])];
     }

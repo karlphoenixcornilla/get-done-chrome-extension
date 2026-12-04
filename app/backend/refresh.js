@@ -1,29 +1,57 @@
-// Keep saved choices, website blocking, visit pass alarms, and open pages in
-// sync when someone changes modes, updates block rules, or a pass runs out.
+// Keep saved timer state, settings, website blocking, alarms, and open tabs in
+// sync when someone changes modes, finishes a timer, updates rules, or a pass expires.
 import { getState } from "./state.js";
+import { durationMsForMode, getTimerSettings } from "./settings.js";
 import {
     getBlockingConfig,
     getBlockingPasses,
     getEffectiveBlockedSites,
-    pruneExpiredPasses
+    pruneExpiredPasses,
+    clearFocusOnlyPasses
 } from "./blocking.js";
+import { playTimerEndChime } from "./audio.js";
 import { checkOpenTabs } from "./tabs.js";
 
-export function buildSnapshot(state, blockingConfig, blockingPasses) {
-    return { ...state, blockingConfig, blockingPasses };
+export function buildSnapshot(state, blockingConfig, blockingPasses, timerSettings) {
+    return { ...state, blockingConfig, blockingPasses, timerSettings };
 }
 
-// Restore blocks when a visit pass ends, while keeping an active pass available
-// for the task it was requested for.
-export async function refresh(stateArg, configArg, passesArg) {
+function settleCompletedTimer(state, blockingConfig, blockingPasses, timerSettings, now) {
+    if (state.status !== "running" || state.endsAt === null || state.endsAt > now) {
+        return false;
+    }
+    if (state.mode === "focus") {
+        clearFocusOnlyPasses(blockingConfig, blockingPasses);
+        state.mode = "shortBreak";
+        state.slideDirection = "next";
+    } else if (state.mode === "shortBreak") {
+        state.mode = "focus";
+        state.slideDirection = "prev";
+    } else {
+        state.mode = "focus";
+        state.slideDirection = "next";
+    }
+    const durationMs = durationMsForMode(state.mode, timerSettings);
+    state.status = "idle";
+    state.endsAt = null;
+    state.durationMs = durationMs;
+    state.remainingMs = durationMs;
+    return true;
+}
+
+// Reconcile expired timers, visit passes, DNR rules, alarms, and open tabs.
+export async function refresh(stateArg, configArg, passesArg, settingsArg) {
+    const timerSettings = settingsArg || await getTimerSettings();
     const [state, blockingConfig, blockingPasses] = await Promise.all([
-        stateArg ? Promise.resolve(stateArg) : getState(),
+        stateArg ? Promise.resolve(stateArg) : getState(timerSettings),
         configArg ? Promise.resolve(configArg) : getBlockingConfig(),
         passesArg ? Promise.resolve(passesArg) : getBlockingPasses()
     ]);
     const now = Date.now();
+    const timerCompleted = settleCompletedTimer(state, blockingConfig, blockingPasses, timerSettings, now);
     pruneExpiredPasses(blockingPasses, now);
     await chrome.storage.local.set({ state, blockingPasses });
+
     const existing = await chrome.declarativeNetRequest.getDynamicRules();
     const activeSites = getEffectiveBlockedSites(blockingConfig, state)
         .filter(site => !(blockingPasses.allowedUntil[site] > now));
@@ -38,10 +66,18 @@ export async function refresh(stateArg, configArg, passesArg) {
             condition: { requestDomains: [site], resourceTypes: ["main_frame"] }
         }))
     });
+
     await chrome.alarms.clearAll();
     for (const [site, until] of Object.entries(blockingPasses.allowedUntil)) {
         chrome.alarms.create(`pass:${site}`, { when: until });
     }
+    if (state.status === "running" && state.endsAt !== null && state.endsAt > now) {
+        chrome.alarms.create("timer:end", { when: state.endsAt });
+    }
+
+    if (timerCompleted && timerSettings.soundEnabled) {
+        await playTimerEndChime();
+    }
     await checkOpenTabs();
-    return buildSnapshot(state, blockingConfig, blockingPasses);
+    return buildSnapshot(state, blockingConfig, blockingPasses, timerSettings);
 }
