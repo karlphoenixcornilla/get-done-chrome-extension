@@ -1,7 +1,7 @@
 // Keep Pomodoro timer durations and alert preferences together so the popup,
 // floating timer, and settings page share one validated source of truth.
 export const MIN_TIMER_MINUTES = 1;
-export const MAX_TIMER_MINUTES = 180;
+export const MAX_TIMER_MINUTES = 1440;
 export const TIMER_MODES = ["focus", "shortBreak", "longBreak"];
 
 export const DEFAULT_TIMER_SETTINGS = {
