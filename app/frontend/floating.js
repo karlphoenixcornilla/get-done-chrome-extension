@@ -1,15 +1,28 @@
 (() => {
     const ID = "get-done-floating-timer";
     const existing = document.getElementById(ID);
-    if (existing?.dataset.version === "13") return;
+    if (existing?.dataset.version === "14") return;
     existing?.remove();
 
     const EDGE = 0;
-    const SNAP_TRANSITION = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches
-        ? "none" : "left 560ms cubic-bezier(.22, 1.28, .3, 1), top 560ms cubic-bezier(.22, 1.28, .3, 1)";
+    const REDUCED_MOTION = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+    const SNAP_TRANSITION = REDUCED_MOTION
+        ? "none"
+        : "left 560ms cubic-bezier(.22, 1.28, .3, 1), top 560ms cubic-bezier(.22, 1.28, .3, 1)";
+    const MODE_LABELS = {
+        focus: "FOCUS",
+        shortBreak: "SHORT BREAK",
+        longBreak: "LONG BREAK"
+    };
+    const DEFAULT_MODE_MINUTES = {
+        focus: 25,
+        shortBreak: 5,
+        longBreak: 15
+    };
+
     const host = document.createElement("div");
     host.id = ID;
-    host.dataset.version = "13";
+    host.dataset.version = "14";
     host.style.display = "none";
     host.style.transition = "none";
     const shadow = host.attachShadow({ mode: "closed" });
@@ -58,50 +71,86 @@
                 user-select: none;
             }
             .grip:active { cursor: grabbing; }
-            .readout { min-width: 93px; padding: 0 8px 0 4px; white-space: nowrap; }
+            .carousel-arrows {
+                display: flex;
+                flex-direction: column;
+                gap: 2px;
+                margin-right: 2px;
+            }
+            .carousel-step {
+                display: grid;
+                width: 18px;
+                height: 15px;
+                padding: 0;
+                place-items: center;
+                border-radius: 4px;
+                font-size: 7px;
+                line-height: 1;
+                opacity: .8;
+            }
+            .carousel-step:hover { opacity: 1; }
+            .readout { min-width: 96px; padding: 0 8px 0 4px; overflow: hidden; white-space: nowrap; }
+            .readout-track { display: block; }
+            .readout-track.slide-next { animation: slideNext 180ms cubic-bezier(.22, 1, .36, 1); }
+            .readout-track.slide-prev { animation: slidePrev 180ms cubic-bezier(.22, 1, .36, 1); }
+            @keyframes slideNext { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+            @keyframes slidePrev { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+            @media (prefers-reduced-motion: reduce) { .readout-track.slide-next, .readout-track.slide-prev { animation: none; } }
             .mode { font-size: 9px; font-weight: 700; letter-spacing: .12em; }
             .time { margin-top: 2px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
             .toggle { min-width: 37px; height: 30px; padding: 0 5px; font-size: 10px; font-weight: 700; }
-            .mode-action {
+            .drawer {
                 position: relative;
                 top: -1px;
+                display: flex;
                 align-self: center;
                 width: 100%;
                 height: 0;
                 margin-bottom: -1px;
                 overflow: hidden;
-                padding: 0;
                 border: 0 solid #000;
                 border-radius: 0 0 12px 12px;
                 background: #000;
                 color: #fff;
-                font-size: 11px;
-                font-weight: 700;
-                white-space: nowrap;
                 opacity: 0;
                 pointer-events: none;
                 transition: height 220ms cubic-bezier(.2, 1.35, .3, 1), opacity 100ms ease;
             }
-            .shell:has(.widget:hover) .mode-action,
-            .shell:has(.mode-action:hover) .mode-action,
-            .shell:has(.widget :focus-visible) .mode-action,
-            .shell:has(.mode-action:focus-visible) .mode-action {
+            .drawer button {
+                flex: 1;
+                height: 100%;
+                border-radius: 0;
+                font-size: 11px;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+            .drawer .reset-action {
+                flex: none;
+                width: 58px;
+                border-left: 1px solid rgba(255, 255, 255, .25);
+            }
+            .shell:has(.widget:hover) .drawer,
+            .shell:has(.drawer:hover) .drawer,
+            .shell:has(.widget :focus-visible) .drawer,
+            .shell:has(.drawer :focus-visible) .drawer {
                 height: 34px;
                 border-width: 0 1px 1px;
                 opacity: 1;
                 pointer-events: auto;
             }
             .shell:has(.widget:hover) .widget,
-            .shell:has(.mode-action:hover) .widget,
+            .shell:has(.drawer:hover) .widget,
             .shell:has(.widget :focus-visible) .widget,
-            .shell:has(.mode-action:focus-visible) .widget { border-radius: 12px 12px 0 0; }
-            .mode-action:hover { background: #fff; color: #000; }
-            .shell.break .mode-action { background: #fff; color: #000; }
-            .shell.break .mode-action:hover { background: #000; color: #fff; }
-            .shell.break .mode-action:focus-visible { outline-color: #000; }
-            .mode-action:disabled { opacity: .5; cursor: not-allowed; }
-            @media (prefers-reduced-motion: reduce) { .mode-action, .end-visit { transition: none; } }
+            .shell:has(.drawer :focus-visible) .widget { border-radius: 12px 12px 0 0; }
+            .drawer button:hover { background: #fff; color: #000; }
+            .shell.break .drawer { background: #fff; color: #000; }
+            .shell.break .drawer .reset-action { border-left-color: rgba(0, 0, 0, .2); }
+            .shell.break .drawer button:hover { background: #000; color: #fff; }
+            .shell.break .drawer button:focus-visible { outline-color: #000; }
+            .drawer button:disabled { opacity: .5; cursor: not-allowed; }
+            @media (prefers-reduced-motion: reduce) { .drawer, .end-visit { transition: none; } }
             .close { width: 28px; height: 30px; font-size: 20px; line-height: 1; }
+            .collapsed .carousel-arrows,
             .collapsed .readout { display: none; }
             .reminder { max-width: 280px; margin-top: 4px; padding: 8px; border: 1px solid #000; border-radius: 10px; background: #fff; color: #000; font-size: 11px; line-height: 1.35; }
             .reminder-head { display: none; align-items: center; gap: 4px; margin: -2px 0 6px; padding-bottom: 5px; border-bottom: 1px solid rgba(0, 0, 0, .15); }
@@ -109,7 +158,7 @@
             .reminder-grip { width: 22px; height: 24px; font-size: 15px; }
             .reminder-grip:hover { background: rgba(0, 0, 0, .1); }
             .reminder-grip:focus-visible { outline-color: #000; }
-            .shell.reminder-only .widget, .shell.reminder-only .mode-action { display: none; }
+            .shell.reminder-only .widget, .shell.reminder-only .drawer { display: none; }
             .shell.reminder-only .reminder { margin-top: 0; box-shadow: 3px 3px 0 rgba(0, 0, 0, .25); }
             .shell.reminder-only .reminder-head { display: flex; }
             .reminder-line { display: flex; gap: 8px; }
@@ -125,14 +174,23 @@
         <div class="shell">
         <div class="widget">
             <button class="grip widget-grip" type="button" aria-label="Drag timer" title="Drag timer">⋮⋮</button>
+            <div class="carousel-arrows" role="group" aria-label="Timer mode carousel">
+                <button class="carousel-step carousel-prev" type="button" aria-label="Previous timer mode" title="Previous mode">▲</button>
+                <button class="carousel-step carousel-next" type="button" aria-label="Next timer mode" title="Next mode">▼</button>
+            </div>
             <div class="readout" aria-live="off">
-                <div class="mode"></div>
-                <div class="time"></div>
+                <div class="readout-track">
+                    <div class="mode"></div>
+                    <div class="time"></div>
+                </div>
             </div>
             <button class="toggle" type="button" aria-label="Hide timer">Hide</button>
             <button class="close" type="button" aria-label="Close floating timer" title="Close floating timer">×</button>
         </div>
-        <button class="mode-action" type="button"></button>
+        <div class="drawer">
+            <button class="mode-action" type="button"></button>
+            <button class="reset-action" type="button" hidden>Reset</button>
+        </div>
         <div class="reminder" hidden>
             <div class="reminder-head">
                 <button class="grip reminder-grip" type="button" aria-label="Drag reminder" title="Drag reminder">⋮⋮</button>
@@ -152,9 +210,14 @@
     const widget = shadow.querySelector(".widget");
     const grip = shadow.querySelector(".widget-grip");
     const reminderGrip = shadow.querySelector(".reminder-grip");
+    const carouselPrev = shadow.querySelector(".carousel-prev");
+    const carouselNext = shadow.querySelector(".carousel-next");
+    const readout = shadow.querySelector(".readout");
+    const readoutTrack = shadow.querySelector(".readout-track");
     const mode = shadow.querySelector(".mode");
     const time = shadow.querySelector(".time");
     const modeAction = shadow.querySelector(".mode-action");
+    const resetAction = shadow.querySelector(".reset-action");
     const toggle = shadow.querySelector(".toggle");
     const close = shadow.querySelector(".close");
     const reminder = shadow.querySelector(".reminder");
@@ -163,18 +226,31 @@
     const remaining = shadow.querySelector(".remaining");
     const reason = shadow.querySelector(".reason");
     const endVisit = shadow.querySelector(".end-visit");
+
     let state = null;
     let blockingConfig = null;
     let blockingPasses = null;
     let dragging = null;
     let reminderSite = null;
+    let lastRenderedMode = null;
+    let syncedEndsAt = null;
+    let lastWheelAt = 0;
 
     siteIcon.addEventListener("error", () => {
         siteIcon.style.display = "none";
         siteFallback.style.display = "grid";
     });
 
-    function formatTime(milliseconds) {
+    function formatCountdown(milliseconds) {
+        const totalSeconds = Math.ceil(Math.max(0, milliseconds) / 1000);
+        const hours = Math.floor(totalSeconds / 3600);
+        const minutes = Math.floor(totalSeconds / 60) % 60;
+        const seconds = totalSeconds % 60;
+        const parts = hours > 0 ? [hours, minutes, seconds] : [minutes, seconds];
+        return parts.map(part => String(part).padStart(2, "0")).join(":");
+    }
+
+    function formatVisitRemaining(milliseconds) {
         const seconds = Math.floor(Math.max(0, milliseconds) / 1000);
         return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
             .map(part => String(part).padStart(2, "0")).join(":");
@@ -186,10 +262,8 @@
 
     function effectiveBlockedSites() {
         if (!blockingConfig) return [];
-        const activeBreak = Boolean(state?.sessionActive && state.sessionTickStartedAt !== null && state.mode === "break");
-        if (activeBreak) return [];
-        const activeFocus = Boolean(state?.sessionActive && state.sessionTickStartedAt !== null && state.mode === "focus");
         const always = blockingConfig.always || [];
+        const activeFocus = Boolean(state?.status === "running" && state.mode === "focus");
         if (!activeFocus) return always;
         const focus = blockingConfig.groups?.focus || [];
         return [...new Set([...always, ...focus])];
@@ -214,8 +288,16 @@
         host.style.top = `${clamp(y, innerHeight - height)}px`;
     }
 
+    function animateCarousel(direction) {
+        if (REDUCED_MOTION) return;
+        const className = direction === "prev" ? "slide-prev" : "slide-next";
+        readoutTrack.classList.remove("slide-prev", "slide-next");
+        void readoutTrack.offsetWidth;
+        readoutTrack.classList.add(className);
+    }
+
     function render() {
-        const showTimer = Boolean(state?.sessionActive && (state.mode === "focus" || state.mode === "break") && !state.floatingClosed);
+        const showTimer = Boolean(state && !state.floatingClosed);
         const hostname = location.hostname.toLowerCase();
         const now = Date.now();
         const site = effectiveBlockedSites().find(domain =>
@@ -229,23 +311,46 @@
         const reminderOnly = !showTimer && showReminder;
         shell.classList.toggle("reminder-only", reminderOnly);
         if (showTimer) {
-            const focus = state.mode === "focus";
-            const startedAt = focus ? state.focusStartedAt : state.breakStartedAt;
-            const elapsed = (focus ? state.focusElapsed : state.breakElapsed) || 0;
-            const duration = elapsed + (startedAt == null ? 0 : now - startedAt);
-            const label = `${focus ? "FOCUS" : "BREAK"}${state.sessionTickStartedAt === null ? " PAUSED" : ""}`;
-            const clock = formatTime(duration);
+            const isBreak = state.mode !== "focus";
+            const isRunning = state.status === "running";
+            const isPaused = state.status === "paused";
+            const leftMs = isRunning && state.endsAt != null
+                ? Math.max(0, state.endsAt - now)
+                : Math.max(0, state.remainingMs ?? state.durationMs ?? (DEFAULT_MODE_MINUTES[state.mode] ?? 25) * 60 * 1000);
+
+            if (lastRenderedMode !== null && lastRenderedMode !== state.mode) {
+                animateCarousel(state.slideDirection);
+            }
+            lastRenderedMode = state.mode;
+
+            const baseLabel = MODE_LABELS[state.mode] || MODE_LABELS.focus;
+            const label = isPaused ? `${baseLabel} PAUSED` : baseLabel;
+            const clock = formatCountdown(leftMs);
             mode.textContent = label;
             time.textContent = clock;
+
             widget.classList.toggle("collapsed", Boolean(state.floatingCollapsed));
-            widget.classList.toggle("break", !focus);
+            widget.classList.toggle("break", isBreak);
             shell.classList.toggle("collapsed", Boolean(state.floatingCollapsed));
-            shell.classList.toggle("break", !focus);
-            modeAction.textContent = focus ? "Take a break" : "Resume focus";
-            modeAction.disabled = state.sessionTickStartedAt === null;
+            shell.classList.toggle("break", isBreak);
+
+            modeAction.textContent = isRunning ? "Pause" : isPaused ? "Resume" : "Start";
+            resetAction.hidden = !isRunning && !isPaused;
             toggle.textContent = state.floatingCollapsed ? "Show" : "Hide";
             toggle.setAttribute("aria-label", state.floatingCollapsed ? "Show timer" : "Hide timer");
             grip.title = `${label} · ${clock} · Drag to move`;
+
+            if (isRunning && leftMs <= 0 && state.endsAt != null && syncedEndsAt !== state.endsAt) {
+                syncedEndsAt = state.endsAt;
+                chrome.runtime.sendMessage({ type: "get" })
+                    .then(response => {
+                        if (response?.ok) {
+                            applySnapshot(response.state);
+                            render();
+                        }
+                    })
+                    .catch(() => {});
+            }
         } else {
             widget.classList.remove("collapsed", "break");
             shell.classList.remove("collapsed", "break");
@@ -260,7 +365,7 @@
                 siteFallback.textContent = site[0].toUpperCase();
                 siteIcon.src = document.querySelector("link[rel~='icon']")?.href || `${location.origin}/favicon.ico`;
             }
-            remaining.textContent = `${formatTime(blockingPasses.allowedUntil[site] - now)} left on ${site}`;
+            remaining.textContent = `${formatVisitRemaining(blockingPasses.allowedUntil[site] - now)} left on ${site}`;
             reason.textContent = blockingPasses.allowedReasons[site];
         }
         place();
@@ -273,11 +378,22 @@
         if (snapshot.blockingPasses) blockingPasses = snapshot.blockingPasses;
     }
 
+    async function sendAction(type, extra = {}) {
+        try {
+            const response = await chrome.runtime.sendMessage({ type, ...extra });
+            if (response?.ok) {
+                applySnapshot(response.state);
+                render();
+            }
+        } catch { /* The current page may need to be reloaded after an extension update. */ }
+    }
+
     async function saveControl(action) {
         try {
             await chrome.runtime.sendMessage({ type: "floating", action });
         } catch { /* The current page may need to be reloaded after an extension update. */ }
     }
+
     toggle.addEventListener("click", () => {
         if (!state) return;
         state.floatingCollapsed = !state.floatingCollapsed;
@@ -290,16 +406,23 @@
         render();
         saveControl("close");
     });
-    modeAction.addEventListener("click", async () => {
-        if (!state || state.sessionTickStartedAt === null) return;
-        try {
-            const response = await chrome.runtime.sendMessage({ type: state.mode === "focus" ? "break" : "endBreak" });
-            if (response?.ok) {
-                applySnapshot(response.state);
-                render();
-            }
-        } catch { /* The current page may need to be reloaded after an extension update. */ }
+    carouselPrev.addEventListener("click", () => sendAction("stepMode", { direction: "prev" }));
+    carouselNext.addEventListener("click", () => sendAction("stepMode", { direction: "next" }));
+    readout.addEventListener("wheel", event => {
+        if (Math.abs(event.deltaY) < 4) return;
+        event.preventDefault();
+        const now = Date.now();
+        if (now - lastWheelAt < 180) return;
+        lastWheelAt = now;
+        sendAction("stepMode", { direction: event.deltaY > 0 ? "next" : "prev" });
+    }, { passive: false });
+
+    modeAction.addEventListener("click", () => {
+        if (!state) return;
+        sendAction(state.status === "running" ? "pause" : "start");
     });
+    resetAction.addEventListener("click", () => sendAction("reset"));
+
     endVisit.addEventListener("click", async () => {
         if (!reminderSite || reminder.hidden) return;
         endVisit.disabled = true;
@@ -369,7 +492,14 @@
     bindGrip(reminderGrip);
     window.addEventListener("resize", place);
     chrome.storage.local.get(["state", "blockingConfig", "blockingPasses"]).then(result => {
-        state = result.state;
+        state = result.state || {
+            mode: "focus",
+            status: "idle",
+            durationMs: DEFAULT_MODE_MINUTES.focus * 60 * 1000,
+            remainingMs: DEFAULT_MODE_MINUTES.focus * 60 * 1000,
+            endsAt: null,
+            floatingClosed: false
+        };
         blockingConfig = result.blockingConfig;
         blockingPasses = result.blockingPasses;
         render();
