@@ -32,3 +32,12 @@ Make small, logical commits that follow the repository's commit history (`git lo
 - Split work into granular, single-concern commits (for example, separate backend logic, UI components, configuration, tests, and documentation into distinct commits).
 - Verify syntax and run checks before committing.
 - Push to `origin` only when the developer asks you to push.
+
+## 4. Idiomatic UI/UX and Golden Ratio Design
+
+Follow idiomatic UI/UX patterns and golden ratio proportions across all designs, unless the developer states otherwise:
+
+- Use standard, recognizable controls and icons (for example, an `×` icon button to close a tab or view, and a gear icon for settings).
+- Scale typography, headings, and visual emphasis using golden ratio (`1.618`) proportions to establish clear information hierarchy.
+- Apply golden ratio balance to layout proportions, container dimensions, and spacing across all surfaces.
+- Keep interactions direct and minimal without redundant controls or extra steps.
