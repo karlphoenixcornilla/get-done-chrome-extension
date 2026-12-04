@@ -18,9 +18,9 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .popup .error:empty { display: none; }
 .topbar { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 800; letter-spacing: .13em; }
 .topbar-note { margin-left: auto; color: var(--muted); font-size: 10px; font-weight: 500; letter-spacing: 0; }
-.settings-button { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border: 0; border-radius: 10px; corner-shape: squircle; background: var(--paper); color: var(--ink); }
-.settings-button svg { display: block; }
-.settings-button:hover { background: var(--shade); }
+.settings-button, .close-settings { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border: 0; border-radius: 10px; corner-shape: squircle; background: var(--paper); color: var(--ink); }
+.settings-button svg, .close-settings svg { display: block; }
+.settings-button:hover, .close-settings:hover { background: var(--shade); }
 .timer-card { margin: 18px 6px 6px 0; padding: 22px 22px 22px; border: 1px solid var(--ink); border-radius: 18px; background: var(--paper); text-align: center; box-shadow: 6px 6px 0 var(--ink); }
 .carousel { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .carousel-viewport { display: grid; min-width: 152px; height: 22px; overflow: hidden; place-items: center; }
@@ -58,6 +58,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .floating-settings > button:hover { background: var(--ink); color: var(--paper); }
 .settings-page { display: grid; min-height: 100vh; place-items: center; padding: 28px; background: var(--paper); }
 .settings-card { width: min(100%, 520px); padding: 36px 42px; border: 1px solid var(--ink); border-radius: 22px; background: var(--paper); box-shadow: 10px 10px 0 var(--ink); }
+.settings-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .settings-card .eyebrow { margin-top: 34px; }
 .settings-card .error:empty { display: none; }
 .settings-section { margin-top: 22px; }

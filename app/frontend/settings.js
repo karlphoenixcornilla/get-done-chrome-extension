@@ -5,11 +5,13 @@ const shortBreakMinutes = document.getElementById("short-break-minutes");
 const longBreakMinutes = document.getElementById("long-break-minutes");
 const soundEnabled = document.getElementById("sound-enabled");
 const timerSettingsStatus = document.getElementById("timer-settings-status");
+const closeSettings = document.getElementById("close-settings");
 
 const timerInputs = [focusMinutes, shortBreakMinutes, longBreakMinutes];
 const MAX_TIMER_MINUTES = 1440;
 let timerSaveTimeout = null;
 let saveToken = 0;
+let pendingSave = Promise.resolve();
 
 function maxMinutesFor(input) {
     const parsed = Number(input.max);
@@ -119,7 +121,7 @@ async function saveTimerSettingsNow({ force = false } = {}) {
     timerSaveTimeout = null;
     const token = ++saveToken;
     timerSettingsStatus.textContent = "";
-    const ok = await send("saveTimerSettings", {
+    const promise = send("saveTimerSettings", {
         settings: {
             focusMinutes: parseOptionalMinutes(focusMinutes),
             shortBreakMinutes: parseOptionalMinutes(shortBreakMinutes),
@@ -127,10 +129,35 @@ async function saveTimerSettingsNow({ force = false } = {}) {
             soundEnabled: soundEnabled.checked
         }
     }, { force });
+    pendingSave = promise;
+    const ok = await promise;
     if (ok && token === saveToken) {
         timerSettingsStatus.textContent = "Saved.";
     }
 }
+
+function closeCurrentTab() {
+    if (chrome.tabs?.getCurrent) {
+        chrome.tabs.getCurrent(tab => {
+            if (tab?.id !== undefined) {
+                chrome.tabs.remove(tab.id);
+                return;
+            }
+            window.close();
+        });
+        return;
+    }
+    window.close();
+}
+
+closeSettings.addEventListener("click", async () => {
+    if (timerSaveTimeout) {
+        await saveTimerSettingsNow({ force: true });
+    } else {
+        await pendingSave;
+    }
+    closeCurrentTab();
+});
 
 for (const input of timerInputs) {
     input.addEventListener("input", () => {
