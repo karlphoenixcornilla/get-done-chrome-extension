@@ -1,7 +1,7 @@
 (() => {
     const ID = "get-done-floating-timer";
     const existing = document.getElementById(ID);
-    if (existing?.dataset.version === "14") return;
+    if (existing?.dataset.version === "15") return;
     existing?.remove();
 
     const EDGE = 0;
@@ -22,25 +22,26 @@
 
     const host = document.createElement("div");
     host.id = ID;
-    host.dataset.version = "14";
+    host.dataset.version = "15";
     host.style.display = "none";
     host.style.transition = "none";
     const shadow = host.attachShadow({ mode: "closed" });
+    const gripIconSvg = `<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5.5" cy="3.5" r="1.15"/><circle cx="10.5" cy="3.5" r="1.15"/><circle cx="5.5" cy="8" r="1.15"/><circle cx="10.5" cy="8" r="1.15"/><circle cx="5.5" cy="12.5" r="1.15"/><circle cx="10.5" cy="12.5" r="1.15"/></svg>`;
     shadow.innerHTML = `
         <style>
             :host {
                 all: initial;
                 position: fixed;
                 z-index: 2147483647;
-                font-family: Arial, sans-serif;
+                font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
             }
             * { box-sizing: border-box; }
             .shell { display: flex; flex-direction: column; }
             .widget {
                 display: flex;
                 align-items: center;
-                min-height: 46px;
-                padding: 4px;
+                min-height: 48px;
+                padding: 5px;
                 border: 1px solid #000;
                 border-radius: 12px;
                 background: #000;
@@ -59,13 +60,15 @@
                 font: inherit;
                 cursor: pointer;
             }
+            button svg { display: block; }
             button:hover { background: rgba(255, 255, 255, .2); }
             button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
             .grip {
-                width: 25px;
+                display: grid;
+                width: 24px;
                 height: 34px;
-                font-size: 17px;
-                letter-spacing: -5px;
+                padding: 0;
+                place-items: center;
                 cursor: grab;
                 touch-action: none;
                 user-select: none;
@@ -84,21 +87,21 @@
                 padding: 0;
                 place-items: center;
                 border-radius: 4px;
-                font-size: 7px;
-                line-height: 1;
                 opacity: .8;
             }
             .carousel-step:hover { opacity: 1; }
-            .readout { min-width: 96px; padding: 0 8px 0 4px; overflow: hidden; white-space: nowrap; }
+            .readout { min-width: 96px; padding: 0 10px 0 6px; overflow: hidden; white-space: nowrap; }
             .readout-track { display: block; }
             .readout-track.slide-next { animation: slideNext 180ms cubic-bezier(.22, 1, .36, 1); }
             .readout-track.slide-prev { animation: slidePrev 180ms cubic-bezier(.22, 1, .36, 1); }
             @keyframes slideNext { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
             @keyframes slidePrev { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
-            @media (prefers-reduced-motion: reduce) { .readout-track.slide-next, .readout-track.slide-prev { animation: none; } }
-            .mode { font-size: 9px; font-weight: 700; letter-spacing: .12em; }
+            @media (prefers-reduced-motion: reduce) { .readout-track.slide-next, .readout-track.slide-prev, .toggle svg { animation: none; transition: none; } }
+            .mode { font-size: 10px; font-weight: 700; letter-spacing: .12em; }
             .time { margin-top: 2px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
-            .toggle { min-width: 37px; height: 30px; padding: 0 5px; font-size: 10px; font-weight: 700; }
+            .toggle, .close { display: grid; width: 28px; height: 28px; padding: 0; place-items: center; }
+            .toggle svg { transition: transform 180ms ease; }
+            .collapsed .toggle svg { transform: rotate(180deg); }
             .drawer {
                 position: relative;
                 top: -1px;
@@ -133,7 +136,7 @@
             .shell:has(.drawer:hover) .drawer,
             .shell:has(.widget :focus-visible) .drawer,
             .shell:has(.drawer :focus-visible) .drawer {
-                height: 34px;
+                height: 30px;
                 border-width: 0 1px 1px;
                 opacity: 1;
                 pointer-events: auto;
@@ -149,13 +152,12 @@
             .shell.break .drawer button:focus-visible { outline-color: #000; }
             .drawer button:disabled { opacity: .5; cursor: not-allowed; }
             @media (prefers-reduced-motion: reduce) { .drawer, .end-visit { transition: none; } }
-            .close { width: 28px; height: 30px; font-size: 20px; line-height: 1; }
             .collapsed .carousel-arrows,
             .collapsed .readout { display: none; }
-            .reminder { max-width: 280px; margin-top: 4px; padding: 8px; border: 1px solid #000; border-radius: 10px; background: #fff; color: #000; font-size: 11px; line-height: 1.35; }
-            .reminder-head { display: none; align-items: center; gap: 4px; margin: -2px 0 6px; padding-bottom: 5px; border-bottom: 1px solid rgba(0, 0, 0, .15); }
-            .reminder-title { font-size: 9px; font-weight: 700; letter-spacing: .12em; }
-            .reminder-grip { width: 22px; height: 24px; font-size: 15px; }
+            .reminder { max-width: 280px; margin-top: 6px; padding: 10px 12px; border: 1px solid #000; border-radius: 10px; background: #fff; color: #000; font-size: 11px; line-height: 1.5; }
+            .reminder-head { display: none; align-items: center; gap: 4px; margin: -2px 0 6px; padding-bottom: 6px; border-bottom: 1px solid rgba(0, 0, 0, .15); }
+            .reminder-title { font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+            .reminder-grip { width: 22px; height: 24px; }
             .reminder-grip:hover { background: rgba(0, 0, 0, .1); }
             .reminder-grip:focus-visible { outline-color: #000; }
             .shell.reminder-only .widget, .shell.reminder-only .drawer { display: none; }
@@ -166,17 +168,21 @@
             .site-icon, .site-fallback { width: 22px; height: 22px; flex: none; border-radius: 5px; }
             .site-fallback { display: none; place-items: center; background: #000; color: #fff; font-weight: 700; }
             .reminder-copy { min-width: 0; overflow-wrap: anywhere; }
-            .remaining { display: block; margin-bottom: 2px; font-weight: 700; }
-            .end-visit { display: block; width: 100%; height: 27px; margin-top: 6px; border: 1px solid #000; color: #000; font-size: 10px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
+            .remaining { display: block; margin-bottom: 2px; font-size: 12px; font-weight: 700; }
+            .end-visit { display: block; width: 100%; height: 28px; margin-top: 8px; border: 1px solid #000; border-radius: 7px; color: #000; font-size: 11px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
             .reminder:hover .end-visit, .reminder:focus-within .end-visit { opacity: 1; pointer-events: auto; }
             .end-visit:hover { background: #000; color: #fff; }
         </style>
         <div class="shell">
         <div class="widget">
-            <button class="grip widget-grip" type="button" aria-label="Drag timer" title="Drag timer">⋮⋮</button>
+            <button class="grip widget-grip" type="button" aria-label="Drag timer" title="Drag timer">${gripIconSvg}</button>
             <div class="carousel-arrows" role="group" aria-label="Timer mode carousel">
-                <button class="carousel-step carousel-prev" type="button" aria-label="Previous timer mode" title="Previous mode">▲</button>
-                <button class="carousel-step carousel-next" type="button" aria-label="Next timer mode" title="Next mode">▼</button>
+                <button class="carousel-step carousel-prev" type="button" aria-label="Previous timer mode" title="Previous mode">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 15l-6-6-6 6"/></svg>
+                </button>
+                <button class="carousel-step carousel-next" type="button" aria-label="Next timer mode" title="Next mode">
+                    <svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
             </div>
             <div class="readout" aria-live="off">
                 <div class="readout-track">
@@ -184,8 +190,12 @@
                     <div class="time"></div>
                 </div>
             </div>
-            <button class="toggle" type="button" aria-label="Hide timer">Hide</button>
-            <button class="close" type="button" aria-label="Close floating timer" title="Close floating timer">×</button>
+            <button class="toggle" type="button" aria-label="Hide timer" title="Hide timer">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="close" type="button" aria-label="Close floating timer" title="Close floating timer">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+            </button>
         </div>
         <div class="drawer">
             <button class="mode-action" type="button"></button>
@@ -193,7 +203,7 @@
         </div>
         <div class="reminder" hidden>
             <div class="reminder-head">
-                <button class="grip reminder-grip" type="button" aria-label="Drag reminder" title="Drag reminder">⋮⋮</button>
+                <button class="grip reminder-grip" type="button" aria-label="Drag reminder" title="Drag reminder">${gripIconSvg}</button>
                 <span class="reminder-title">INTENTIONAL VISIT</span>
             </div>
             <div class="reminder-line">
@@ -336,8 +346,9 @@
 
             modeAction.textContent = isRunning ? "Pause" : isPaused ? "Resume" : "Start";
             resetAction.hidden = !isRunning && !isPaused;
-            toggle.textContent = state.floatingCollapsed ? "Show" : "Hide";
-            toggle.setAttribute("aria-label", state.floatingCollapsed ? "Show timer" : "Hide timer");
+            const toggleLabel = state.floatingCollapsed ? "Show timer" : "Hide timer";
+            toggle.setAttribute("aria-label", toggleLabel);
+            toggle.title = toggleLabel;
             grip.title = `${label} · ${clock} · Drag to move`;
 
             if (isRunning && leftMs <= 0 && state.endsAt != null && syncedEndsAt !== state.endsAt) {
