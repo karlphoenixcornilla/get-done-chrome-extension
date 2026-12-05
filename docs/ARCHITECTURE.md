@@ -36,7 +36,7 @@ The extension spans four execution contexts: the **background service worker** (
 | `app/frontend/popup.html`, `popup.js` | Extension popup | Toolbar controls with vertical mode carousel, countdown timer, start/pause/resume/reset controls, floating-timer settings, and link to `settings.html`. |
 | `app/frontend/settings.html`, `settings.js` | Extension tab / options page | Unified management view for timer durations (`focusMinutes`, `shortBreakMinutes`, `longBreakMinutes`), end chime toggle (`soundEnabled`), **Websites blocked** (`always`), and **Blocked during focus session** (`groups.focus`). |
 | `app/frontend/blocked.html`, `blocked.js` | Extension page (redirect target) | Intention gate displayed when a blocked site is accessed; grants a timed visit pass (`allow`) or prompts to confirm ending focus to start a short break (`break`, shown only during active focus). |
-| `app/frontend/floating.js` | Content script (`http(s)`) | Closed Shadow DOM overlay displaying the vertical mode carousel, live countdown, hover start/pause/resume/reset drawer, drag/wall-snap controls, and visit-pass reminder. |
+| `app/frontend/floating.js` | Content script (`http(s)`) | Closed Shadow DOM overlay displaying the vertical mode carousel, live countdown, hover start/pause/resume/reset drawer, drag/wall-snap controls, and collapsible visit-pass reminder. |
 | `app/frontend/styles.css` | Extension pages | Shared high-contrast monochrome stylesheet for `popup.html`, `settings.html`, and `blocked.html`. |
 | `images/logo-{16,48,128}.png` | Static assets | Toolbar, extension, and header brand icons. |
 | `app/backend/ml/`, `public/` | Empty placeholders | Reserved directories for planned roadmap features. |
@@ -69,6 +69,7 @@ Durable state is split across four storage keys so timer resets or mode switches
 | `endsAt` | `number \| null` | `null` | Epoch ms when a running countdown hits zero. |
 | `floatingClosed` | `boolean` | `false` | Hides the floating timer across all tabs until restored from `popup.js` (does not hide standalone visit reminders). |
 | `floatingCollapsed` | `boolean` | `false` | Collapses the floating widget's carousel arrows, readout, and reminder card to a compact pill. |
+| `reminderCollapsed` | `boolean` | `false` | Collapses the intentional visit card to a compact countdown strip across tabs. |
 | `floatingSnap` | `boolean` | `true` | Enables magnetic snapping to the nearest viewport wall on drag end. |
 | `floatingWall` | `"top" \| "right" \| "bottom" \| "left"` | `"right"` | Viewport edge the floating widget snaps to when `floatingSnap` is enabled. |
 | `floatingPosition` | `{ x: number, y: number } \| null` | `null` | Last persisted pixel coordinates from user dragging. |
