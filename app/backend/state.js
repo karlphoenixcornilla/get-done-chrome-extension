@@ -37,6 +37,7 @@ export function initialState(settings = DEFAULT_TIMER_SETTINGS) {
         endsAt: null,
         floatingClosed: false,
         floatingCollapsed: false,
+        reminderCollapsed: false,
         floatingSnap: true,
         floatingWall: "right",
         floatingPosition: null
@@ -56,6 +57,7 @@ export async function getState(settings = DEFAULT_TIMER_SETTINGS) {
 
     if (!Object.hasOwn(state, "floatingClosed")) state.floatingClosed = false;
     if (!Object.hasOwn(state, "floatingCollapsed")) state.floatingCollapsed = false;
+    if (!Object.hasOwn(state, "reminderCollapsed")) state.reminderCollapsed = false;
     if (!Object.hasOwn(state, "floatingSnap")) state.floatingSnap = true;
     if (!VALID_WALLS.includes(state.floatingWall)) {
         state.floatingWall = legacyWall;

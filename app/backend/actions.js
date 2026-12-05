@@ -165,6 +165,8 @@ export async function handle(message) {
             switch (message.action) {
                 case "collapse": state.floatingCollapsed = true; break;
                 case "expand": state.floatingCollapsed = false; break;
+                case "collapseReminder": state.reminderCollapsed = true; break;
+                case "expandReminder": state.reminderCollapsed = false; break;
                 case "close": state.floatingClosed = true; break;
                 case "restore": state.floatingClosed = false; break;
                 case "snap": state.floatingSnap = Boolean(message.enabled); break;
