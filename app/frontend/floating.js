@@ -1,7 +1,7 @@
 (() => {
     const ID = "get-done-floating-timer";
     const existing = document.getElementById(ID);
-    if (existing?.dataset.version === "15") return;
+    if (existing?.dataset.version === "16") return;
     existing?.remove();
 
     const EDGE = 0;
@@ -22,11 +22,12 @@
 
     const host = document.createElement("div");
     host.id = ID;
-    host.dataset.version = "15";
+    host.dataset.version = "16";
     host.style.display = "none";
     host.style.transition = "none";
     const shadow = host.attachShadow({ mode: "closed" });
     const gripIconSvg = `<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5.5" cy="3.5" r="1.15"/><circle cx="10.5" cy="3.5" r="1.15"/><circle cx="5.5" cy="8" r="1.15"/><circle cx="10.5" cy="8" r="1.15"/><circle cx="5.5" cy="12.5" r="1.15"/><circle cx="10.5" cy="12.5" r="1.15"/></svg>`;
+    const chevronIconSvg = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 18l-6-6 6-6"/></svg>`;
     shadow.innerHTML = `
         <style>
             :host {
@@ -96,7 +97,7 @@
             .readout-track.slide-prev { animation: slidePrev 180ms cubic-bezier(.22, 1, .36, 1); }
             @keyframes slideNext { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
             @keyframes slidePrev { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
-            @media (prefers-reduced-motion: reduce) { .readout-track.slide-next, .readout-track.slide-prev, .toggle svg { animation: none; transition: none; } }
+            @media (prefers-reduced-motion: reduce) { .readout-track.slide-next, .readout-track.slide-prev, .toggle svg, .reminder-toggle svg { animation: none; transition: none; } }
             .mode { font-size: 10px; font-weight: 700; letter-spacing: .12em; }
             .time { margin-top: 2px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
             .toggle, .close { display: grid; width: 28px; height: 28px; padding: 0; place-items: center; }
@@ -155,20 +156,29 @@
             .collapsed .carousel-arrows,
             .collapsed .readout { display: none; }
             .reminder { max-width: 280px; margin-top: 6px; padding: 10px 12px; border: 1px solid #000; border-radius: 10px; background: #fff; color: #000; font-size: 11px; line-height: 1.5; }
-            .reminder-head { display: none; align-items: center; gap: 4px; margin: -2px 0 6px; padding-bottom: 6px; border-bottom: 1px solid rgba(0, 0, 0, .15); }
-            .reminder-title { font-size: 10px; font-weight: 700; letter-spacing: .12em; }
-            .reminder-grip { width: 22px; height: 24px; }
-            .reminder-grip:hover { background: rgba(0, 0, 0, .1); }
-            .reminder-grip:focus-visible { outline-color: #000; }
+            .reminder-head { display: flex; align-items: center; gap: 6px; margin: -2px 0 8px; padding-bottom: 6px; border-bottom: 1px solid rgba(0, 0, 0, .15); }
+            .reminder-title { margin-right: auto; font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+            .reminder-compact-time { display: none; margin-right: auto; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+            .reminder-grip { display: none; width: 22px; height: 24px; }
+            .reminder-toggle { display: grid; width: 24px; height: 24px; padding: 0; place-items: center; }
+            .reminder-toggle svg { transition: transform 180ms ease; }
+            .reminder-grip:hover, .reminder-toggle:hover { background: rgba(0, 0, 0, .1); }
+            .reminder-grip:focus-visible, .reminder-toggle:focus-visible { outline-color: #000; }
+            .reminder.collapsed { padding: 6px 8px 6px 10px; }
+            .reminder.collapsed .reminder-head { margin: 0; padding-bottom: 0; border-bottom: 0; }
+            .reminder.collapsed .reminder-title, .reminder.collapsed .reminder-line, .reminder.collapsed .end-visit { display: none; }
+            .reminder.collapsed .reminder-compact-time { display: block; }
+            .reminder.collapsed .reminder-toggle svg { transform: rotate(180deg); }
             .shell.reminder-only .widget, .shell.reminder-only .drawer { display: none; }
             .shell.reminder-only .reminder { margin-top: 0; box-shadow: 3px 3px 0 rgba(0, 0, 0, .25); }
-            .shell.reminder-only .reminder-head { display: flex; }
+            .shell.reminder-only .reminder.collapsed { padding: 6px 8px; }
+            .shell.reminder-only .reminder-grip { display: grid; }
             .reminder-line { display: flex; gap: 8px; }
             .reminder[hidden], .shell:not(.reminder-only).collapsed .reminder { display: none; }
             .site-icon, .site-fallback { width: 22px; height: 22px; flex: none; border-radius: 5px; }
             .site-fallback { display: none; place-items: center; background: #000; color: #fff; font-weight: 700; }
             .reminder-copy { min-width: 0; overflow-wrap: anywhere; }
-            .remaining { display: block; margin-bottom: 2px; font-size: 12px; font-weight: 700; }
+            .remaining { display: block; margin-bottom: 2px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
             .end-visit { display: block; width: 100%; height: 28px; margin-top: 8px; border: 1px solid #000; border-radius: 7px; color: #000; font-size: 11px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
             .reminder:hover .end-visit, .reminder:focus-within .end-visit { opacity: 1; pointer-events: auto; }
             .end-visit:hover { background: #000; color: #fff; }
@@ -190,8 +200,8 @@
                     <div class="time"></div>
                 </div>
             </div>
-            <button class="toggle" type="button" aria-label="Hide timer" title="Hide timer">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"/></svg>
+            <button class="toggle" type="button" aria-label="Hide timer" title="Hide timer" aria-expanded="true">
+                ${chevronIconSvg}
             </button>
             <button class="close" type="button" aria-label="Close floating timer" title="Close floating timer">
                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
@@ -205,6 +215,8 @@
             <div class="reminder-head">
                 <button class="grip reminder-grip" type="button" aria-label="Drag reminder" title="Drag reminder">${gripIconSvg}</button>
                 <span class="reminder-title">INTENTIONAL VISIT</span>
+                <span class="reminder-compact-time"></span>
+                <button class="reminder-toggle" type="button" aria-label="Hide intentional visit" title="Hide intentional visit" aria-expanded="true">${chevronIconSvg}</button>
             </div>
             <div class="reminder-line">
             <img class="site-icon" width="22" height="22" alt="">
@@ -231,6 +243,8 @@
     const toggle = shadow.querySelector(".toggle");
     const close = shadow.querySelector(".close");
     const reminder = shadow.querySelector(".reminder");
+    const reminderCompactTime = shadow.querySelector(".reminder-compact-time");
+    const reminderToggle = shadow.querySelector(".reminder-toggle");
     const siteIcon = shadow.querySelector(".site-icon");
     const siteFallback = shadow.querySelector(".site-fallback");
     const remaining = shadow.querySelector(".remaining");
@@ -348,6 +362,7 @@
             resetAction.hidden = !isRunning && !isPaused;
             const toggleLabel = state.floatingCollapsed ? "Show timer" : "Hide timer";
             toggle.setAttribute("aria-label", toggleLabel);
+            toggle.setAttribute("aria-expanded", String(!state.floatingCollapsed));
             toggle.title = toggleLabel;
             grip.title = `${label} · ${clock} · Drag to move`;
 
@@ -376,8 +391,17 @@
                 siteFallback.textContent = site[0].toUpperCase();
                 siteIcon.src = document.querySelector("link[rel~='icon']")?.href || `${location.origin}/favicon.ico`;
             }
-            remaining.textContent = `${formatVisitRemaining(blockingPasses.allowedUntil[site] - now)} left on ${site}`;
+            const visitClock = formatVisitRemaining(blockingPasses.allowedUntil[site] - now);
+            const isReminderCollapsed = Boolean(state?.reminderCollapsed);
+            remaining.textContent = `${visitClock} left on ${site}`;
             reason.textContent = blockingPasses.allowedReasons[site];
+            reminderCompactTime.textContent = visitClock;
+            reminderCompactTime.title = `${visitClock} left on ${site} · ${blockingPasses.allowedReasons[site]}`;
+            reminder.classList.toggle("collapsed", isReminderCollapsed);
+            const reminderToggleLabel = isReminderCollapsed ? "Show intentional visit" : "Hide intentional visit";
+            reminderToggle.setAttribute("aria-label", reminderToggleLabel);
+            reminderToggle.setAttribute("aria-expanded", String(!isReminderCollapsed));
+            reminderToggle.title = reminderToggleLabel;
         }
         place();
     }
@@ -410,6 +434,12 @@
         state.floatingCollapsed = !state.floatingCollapsed;
         render();
         saveControl(state.floatingCollapsed ? "collapse" : "expand");
+    });
+    reminderToggle.addEventListener("click", () => {
+        if (!state) return;
+        state.reminderCollapsed = !state.reminderCollapsed;
+        render();
+        saveControl(state.reminderCollapsed ? "collapseReminder" : "expandReminder");
     });
     close.addEventListener("click", () => {
         if (!state) return;
@@ -509,7 +539,9 @@
             durationMs: DEFAULT_MODE_MINUTES.focus * 60 * 1000,
             remainingMs: DEFAULT_MODE_MINUTES.focus * 60 * 1000,
             endsAt: null,
-            floatingClosed: false
+            floatingClosed: false,
+            floatingCollapsed: false,
+            reminderCollapsed: false
         };
         blockingConfig = result.blockingConfig;
         blockingPasses = result.blockingPasses;
